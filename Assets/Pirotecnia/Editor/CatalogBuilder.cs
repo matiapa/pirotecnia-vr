@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Pirotecnia;
+using Pirotecnia.Core;
 using UnityEditor;
 using UnityEngine;
 
@@ -25,6 +26,77 @@ namespace Pirotecnia.EditorTools
             Amarillo = new Color(1f, .82f, .1f), Violeta = new Color(.68f, .12f, 1f), Blanco = new Color(.92f, .95f, 1f),
             Celeste = new Color(.25f, .75f, 1f), Plata = new Color(.75f, .8f, .9f), Oro = new Color(1f, .62f, .14f),
             Ambar = new Color(1f, .4f, .04f);
+
+        public const string CakesFolder = "Assets/Pirotecnia/Data/Cakes";
+
+        public static readonly string[] CakeNames =
+        {
+            "Torta_Perlas", "Torta_Crackling", "Torta_CometasDorados", "Torta_Giratorios", "Torta_ColaDeCaballo", "Torta_Abanico"
+        };
+
+        public static CakeDef LoadCake(string name) => AssetDatabase.LoadAssetAtPath<CakeDef>($"{CakesFolder}/{name}.asset");
+        public static EffectDef LoadRocketBang() => AssetDatabase.LoadAssetAtPath<EffectDef>($"{CakesFolder}/TiroCanita.asset");
+
+        /// <summary>Las tortas, la candela, el tiro de la cañita y los materiales de las partículas. Necesita los efectos.</summary>
+        public static void BuildCakes()
+        {
+            Directory.CreateDirectory(CakesFolder);
+            AssetDatabase.Refresh();
+
+            var humo = BuildMaterial("HumoParticulas", "Pirotecnia/Smoke");
+            humo.SetFloat("_Billboard", 0f);
+            humo.SetFloat("_Alpha", 1f);
+            EditorUtility.SetDirty(humo);
+            var papel = BuildMaterial("Papel", "Pirotecnia/World");
+            papel.SetFloat("_Emission", .22f);
+            EditorUtility.SetDirty(papel);
+
+            var path = $"{CakesFolder}/TiroCanita.asset";
+            var bang = AssetDatabase.LoadAssetAtPath<EffectDef>(path);
+            bool fresh = bang == null;
+            if (fresh) bang = ScriptableObject.CreateInstance<EffectDef>();
+            bang.name = "TiroCanita";
+            Set(bang, StarPattern.Salute, Blanco, new Color(1f, .8f, .45f), .6f, 45, life: .9f, trail: .08f, size: .4f);
+            bang.drag = 6f;
+            bang.speed = Speed(8, .9f, 6f);
+            bang.gravityScale = .5f;
+            Light(bang, new Color(1f, .9f, .75f), 1.8f, SoundId.Salute, .55f);
+            if (fresh) AssetDatabase.CreateAsset(bang, path);
+            EditorUtility.SetDirty(bang);
+
+            Cake("Torta_Perlas", 48, 25f, 15, 20, 20, CakePattern.Random, 0, 0, "Perla");
+            Cake("Torta_Crackling", 19, 25f, 25, 45, 30, CakePattern.Fan, 0, 0, "CometaCrackling");
+            Cake("Torta_CometasDorados", 25, 30f, 25, 45, 40, CakePattern.Fan, 5, 1, "CometaDorado", "EstruendoTitanio");
+            Cake("Torta_Giratorios", 36, 55f, 25, 45, 30, CakePattern.Fan, 0, 0, "GiratorioPlata", "GiratorioOro", "BombaAzul");
+            Cake("Torta_ColaDeCaballo", 50, 45f, 25, 45, 35, CakePattern.Fan, 8, 3, "ColaDeCaballo", "BombaRoja", "BombaAzul",
+                "BombaCracker");
+            Cake("Torta_Abanico", 132, 38f, 25, 45, 50, CakePattern.ZSweep, 12, 2, "CrossetteRoja", "CrossetteVerde",
+                "BombaCracker");
+            // 10 perlas, una cada 1,5 s.
+            Cake("Candela", 10, 13.5f, 15, 20, 0, CakePattern.Straight, 0, 0, "Perla");
+            AssetDatabase.SaveAssets();
+        }
+
+        static void Cake(string name, int shots, float duration, float apexMin, float apexMax, float spread, CakePattern pattern,
+            int finaleShots, int finaleEffect, params string[] effects)
+        {
+            string path = $"{CakesFolder}/{name}.asset";
+            var cake = AssetDatabase.LoadAssetAtPath<CakeDef>(path);
+            bool fresh = cake == null;
+            if (fresh) cake = ScriptableObject.CreateInstance<CakeDef>();
+            cake.name = name;
+            cake.shots = shots;
+            cake.duration = duration;
+            cake.apexMin = apexMin;
+            cake.apexMax = apexMax;
+            cake.spreadDeg = spread;
+            cake.pattern = pattern;
+            cake.finaleShots = finaleShots;
+            cake.finaleEffect = finaleEffect;
+            cake.effects = effects.Select(Load).ToArray();
+            if (fresh) AssetDatabase.CreateAsset(cake, path);
+            EditorUtility.SetDirty(cake);
+        }
 
         public static EffectDef Load(string name) => AssetDatabase.LoadAssetAtPath<EffectDef>($"{EffectsFolder}/{name}.asset");
 

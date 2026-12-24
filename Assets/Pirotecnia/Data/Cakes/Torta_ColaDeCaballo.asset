@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e57c5840643841f5b2bb96a33c84c84, type: 3}
+  m_Name: Torta_ColaDeCaballo
+  m_EditorClassIdentifier: Pirotecnia::Pirotecnia.CakeDef
+  shots: 50
+  duration: 45
+  apexMin: 25
+  apexMax: 45
+  spreadDeg: 35
+  pattern: 1
+  effects:
+  - {fileID: 11400000, guid: 5321a2792ec7b46099ee0ebb9d9b1562, type: 2}
+  - {fileID: 11400000, guid: 44df70b278ea242bfb1eef782ae02205, type: 2}
+  - {fileID: 11400000, guid: 171ed7968ac424f3890ca106eebf52c7, type: 2}
+  - {fileID: 11400000, guid: f45020132a89d4fd3abd99d6affc8a88, type: 2}
+  finaleShots: 8
+  finaleEffect: 3

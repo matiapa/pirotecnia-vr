@@ -1,7 +1,7 @@
 {
     "name": "Pirotecnia.Editor",
     "rootNamespace": "Pirotecnia.EditorTools",
-    "references": ["Pirotecnia.Core", "Pirotecnia"],
+    "references": ["Pirotecnia.Core", "Pirotecnia", "Unity.XR.Interaction.Toolkit"],
     "includePlatforms": ["Editor"],
     "autoReferenced": true
 }

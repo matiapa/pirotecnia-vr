@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e57c5840643841f5b2bb96a33c84c84, type: 3}
+  m_Name: Torta_Giratorios
+  m_EditorClassIdentifier: Pirotecnia::Pirotecnia.CakeDef
+  shots: 36
+  duration: 55
+  apexMin: 25
+  apexMax: 45
+  spreadDeg: 30
+  pattern: 1
+  effects:
+  - {fileID: 11400000, guid: e32185640081740f39fb91a68ba51c06, type: 2}
+  - {fileID: 11400000, guid: 422b511ad544e4f9e9d0286cf8332ae2, type: 2}
+  - {fileID: 11400000, guid: 171ed7968ac424f3890ca106eebf52c7, type: 2}
+  finaleShots: 0
+  finaleEffect: 0
