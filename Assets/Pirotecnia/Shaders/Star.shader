@@ -20,7 +20,7 @@ Shader "Pirotecnia/Star"
 
             float _T, _Speed, _Drag, _Life, _Trail, _Size, _Split, _StrobeHz, _Crackle, _ColorChange, _EmitDur, _EmitEnd, _Carrier;
             float _Jitter, _TrailWidth, _TrailBright, _SparkLife, _SparkSpread, _SparkInherit, _SparkSize, _SparkBright;
-            float _SplitSpeed, _SpinRadius, _SpinRate, _FlashSize, _HeadBright, _Seed;
+            float _CrossArms, _SplitRate, _Branch, _SplitSpeed, _SpinRadius, _SpinRate, _FlashSize, _HeadBright, _Seed;
             float3 _Accel, _Wind, _Inherited;
             float4 _ColorA, _ColorB, _FlashTint;
 
@@ -66,24 +66,26 @@ Shader "Pirotecnia/Star"
                 return vt * t + (v0 - vt) * ((1.0 - exp(-k * t)) / k);
             }
 
+            // Las cuatro hijas se abren en cruz, perpendiculares a la dirección de la estrella.
+            float3 SplitOffset(Star s, float t)
+            {
+                if (_Split <= 0 || t <= _Split) return 0;
+                float3 n = normalize(s.dirWS + float3(1e-4, 0, 0));
+                float3 a = normalize(cross(n, float3(0.31, 0.9, 0.29)));
+                float3 b = cross(n, a);
+                float roll = s.phase * 1.5708;
+                float3 a2 = a * cos(roll) + b * sin(roll);
+                float3 b2 = b * cos(roll) - a * sin(roll);
+                float3 side = s.child < 0.5 ? a2 : s.child < 1.5 ? -a2 : s.child < 2.5 ? b2 : -b2;
+                return side * (_SplitSpeed * (1.0 - exp(-_SplitRate * (t - _Split))) / _SplitRate);
+            }
+
             float3 StarPos(Star s, float t)
             {
                 t = max(t, 0);
                 float3 v0 = s.dirWS * s.speed + _Inherited;
                 float3 p = s.origin + Ballistic(v0, _Drag, _Accel, t);
-                if (_Split > 0 && t > _Split)
-                {
-                    // Las cuatro hijas se abren en cruz, perpendiculares a la dirección de la estrella.
-                    float3 n = normalize(s.dirWS + float3(1e-4, 0, 0));
-                    float3 a = normalize(cross(n, float3(0.31, 0.9, 0.29)));
-                    float3 b = cross(n, a);
-                    float roll = s.phase * 1.5708;
-                    float3 a2 = a * cos(roll) + b * sin(roll);
-                    float3 b2 = b * cos(roll) - a * sin(roll);
-                    float3 side = s.child < 0.5 ? a2 : s.child < 1.5 ? -a2 : s.child < 2.5 ? b2 : -b2;
-                    float dt = t - _Split;
-                    p += side * (_SplitSpeed * (1.0 - exp(-2.4 * dt)) / 2.4);
-                }
+                p += SplitOffset(s, t);
                 if (_SpinRadius > 0)
                 {
                     float angle = _SpinRate * t + s.phase * 6.2832;
@@ -186,8 +188,19 @@ Shader "Pirotecnia/Star"
                     bright = (1.0 - u) * _TrailBright * together * (_StrobeHz > 0 ? 0 : 1);
                     bright *= ts < headEnd ? Fade(ts, headEnd) : 0;
                     bright *= saturate((headEnd + _Trail - t) / max(_Trail, 1e-3));
+                    if (_CrossArms > 0.5 && t > _Split)
+                    {
+                        // Crossettes chicas: la estela es el brazo, del centro actual a la hija. Así se lee la cruz.
+                        ts = min(t, headEnd);
+                        float3 arm = SplitOffset(s, ts);
+                        p = StarPos(s, ts) - arm * u;
+                        tangent = arm;
+                        width = _Size * _TrailWidth * (1.0 - 0.35 * u);
+                        bright = t < headEnd ? Fade(t, headEnd) * lerp(1.0, 0.6, u) : 0;
+                    }
                     width = MinRadius(p, width, bright);
-                    o.color = StarColor(ts / s.life, v.flags.x) * bright;
+                    // En las ramas (palmera) la estela queda dorada: el otro color es sólo la punta.
+                    o.color = StarColor(_Branch > 0.5 ? 0.0 : ts / s.life, v.flags.x) * bright;
                     o.coreKind.x = saturate(1.0 - u * 4.0) * saturate(1.0 - t / 0.5) * bright * 0.5;
                     p += SideOf(tangent, p) * (v.part.y * width);
                 }
@@ -195,6 +208,8 @@ Shader "Pirotecnia/Star"
                 {
                     float life = s.life;
                     float te = v.part.x * min(_EmitDur, life);
+                    // Ramas: chispas parejas en distancia y no en tiempo, o se amontonan en la punta.
+                    if (_Branch > 0.5) te = -log(1.0 - v.part.x * (1.0 - exp(-_Drag * life))) / _Drag;
                     float age = t - te;
                     float3 r = v.extra.xyz;
                     float lifeSpark = _SparkLife * (0.35 + 0.65 * frac(v.extra.w + _Seed));
@@ -212,6 +227,8 @@ Shader "Pirotecnia/Star"
                     float flicker = 0.45 + 0.9 * step(0.45, Hash(floor(t * 22.0) + v.extra.x * 91.0));
                     bright = _SparkBright * (1.0 - k) * flicker;
                     float radius = _Size * _SparkSize * (1.0 - 0.5 * k);
+                    // La rama se afina hacia el origen.
+                    if (_Branch > 0.5) radius *= 0.35 + 0.9 * v.part.x;
                     radius = MinRadius(pNow, radius, bright);
                     float3 along = pNow - pPrev;
                     float len = length(along);
@@ -219,7 +236,7 @@ Shader "Pirotecnia/Star"
                     float3 side = SideOf(axis, pNow);
                     float3 end = v.part.z > 0 ? pNow + axis * radius : pPrev - axis * radius;
                     p = end + side * (v.part.y * radius);
-                    float tn = saturate(te / life);
+                    float tn = _Branch > 0.5 ? 0.0 : saturate(te / life);
                     float3 hot = _Carrier > 0.5 ? _ColorB.rgb : StarColor(tn, v.flags.x);
                     o.color = hot * lerp(float3(1, 1, 1), float3(0.8, 0.45, 0.25), k * k) * bright;
                     o.coreKind.x = saturate(1.0 - k * 5.0) * 0.35 * bright;

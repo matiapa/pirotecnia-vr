@@ -15,6 +15,9 @@ namespace Pirotecnia
     {
         public const int MaxVertices = 5000;
         public const int LodCount = 3;
+        public const int PalmArms = 14;
+        // Alturas de los brazos: ni los vecinos ni los que quedan espejados desde el costado coinciden.
+        static readonly float[] PalmHeights = { .78f, .2f, .55f, -.08f, .7f, .36f, .06f, .86f, .3f, .62f, -.02f, .48f, .12f, .4f };
         public const float KindHead = 0f, KindTrail = 1f, KindSpark = 2f, KindCrackle = 3f, KindFlash = 4f;
 
         struct Recipe
@@ -33,7 +36,7 @@ namespace Pirotecnia
                 case StarPattern.Peony: r.segments = 3; break;
                 case StarPattern.Chrysanthemum: r.segments = 7; r.sparks = 5; break;
                 case StarPattern.Willow: r.segments = 10; r.sparks = 9; break;
-                case StarPattern.Palm: r.segments = 10; r.sparks = 4; break;
+                case StarPattern.Palm: r.segments = 10; r.sparks = 22; break;
                 case StarPattern.Crossette: r.segments = 5; r.children = 4; break;
                 case StarPattern.Crackle: r.segments = 3; r.crackles = 6; break;
                 case StarPattern.Strobe: r.segments = 0; break;
@@ -67,7 +70,8 @@ namespace Pirotecnia
             if (carrier) recipe.sparks /= div;
             else if (lod > 0) recipe.sparks = (recipe.sparks + 1) / 2;
             int loose = carrier && crackling ? recipe.looseCrackles / div : 0;
-            if (!carrier && lod > 0) stars = Mathf.Max(1, stars / div);
+            // La palmera no pierde brazos al bajar detalle.
+            if (!carrier && lod > 0) stars = Mathf.Max(pattern == StarPattern.Palm ? PalmArms : 1, stars / div);
             if (lod > 1 && recipe.segments > 2) recipe.segments /= 2;
 
             int trail = recipe.segments > 0 ? 2 * (recipe.segments + 1) : 0;
@@ -111,16 +115,15 @@ namespace Pirotecnia
 
                 case StarPattern.Palm:
                 {
-                    // 14 brazos: cada uno es un manojo apretado con velocidades escalonadas.
-                    const int Arms = 14;
-                    int arm = i % Arms, k = i / Arms;
-                    int perArm = Mathf.Max(1, (n + Arms - 1) / Arms);
-                    float az = arm * 2.39996f;
-                    float y = Mathf.Lerp(-.15f, .92f, (arm * 5 % Arms + .5f) / Arms);
+                    // Brazos repartidos parejo, con algo de azar; en cada uno, unas pocas estrellas juntas en la punta.
+                    int arm = i % PalmArms, k = i / PalmArms;
+                    // El azar es del brazo, no de la estrella: si no, se desarma.
+                    var armRng = new Random(911 + arm);
+                    float az = (arm + (F(armRng) - .5f) * .35f) * Mathf.PI * 2f / PalmArms;
+                    float y = PalmHeights[arm] + (F(armRng) - .5f) * .1f;
                     float h = Mathf.Sqrt(1f - y * y);
                     var axis = new Vector3(Mathf.Cos(az) * h, y, Mathf.Sin(az) * h);
-                    float speed = Mathf.Lerp(.55f, 1f, (k + 1f) / perArm);
-                    return (axis + Jitter(rng, .045f)).normalized * speed;
+                    return (axis + Jitter(rng, .012f)).normalized * (1f - .04f * (k % 4));
                 }
 
                 case StarPattern.Ring:

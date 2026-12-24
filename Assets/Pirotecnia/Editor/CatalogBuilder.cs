@@ -49,7 +49,7 @@ namespace Pirotecnia.EditorTools
                 trail: .14f, size: 1.05f, subida);
             Bomb("Crisantemo", StarPattern.Chrysanthemum, Verde, Plata, .58f, 135, 50, 2.8f, 2.2f, .55f, .55f, .9f, subida);
             Bomb("Sauce", StarPattern.Willow, Oro, Ambar, .6f, 78, 40, 6f, 1.6f, 1.15f, 2.8f, .7f, subida);
-            Bomb("Palmera", StarPattern.Palm, Oro, Verde, .68f, 112, 45, 3f, 1.9f, .75f, 1.5f, 1.05f, subida);
+            Bomb("Palmera", StarPattern.Palm, Oro, Verde, .68f, 42, 45, 3f, 1.9f, .75f, 2.2f, 1.15f, subida);
             var crossette = Bomb("Crossette", StarPattern.Crossette, Violeta, Amarillo, .4f, 48, 32, 2.4f, 2.2f, .55f, .3f, .95f, subida);
             crossette.splitTime = .9f;
             var cracker = Bomb("Cracker", StarPattern.Crackle, Rojo, new Color(1f, .7f, .25f), .65f, 100, 40, 3f, 2.3f, .6f, .2f, .9f, subida);
@@ -97,10 +97,10 @@ namespace Pirotecnia.EditorTools
             var bombaCracker = Small("BombaCracker", StarPattern.Crackle, Amarillo, new Color(1f, .75f, .35f), .5f, 70, 20, 1.6f, .12f, .7f);
             bombaCracker.crackle01 = 1f;
             bombaCracker.burstSound = SoundId.Crackle;
-            var roja = Small("CrossetteRoja", StarPattern.Crossette, Rojo, new Color(1f, .12f, .12f), .5f, 10, 14, 1.7f, .22f, .75f);
-            roja.splitTime = .6f;
-            var verde = Small("CrossetteVerde", StarPattern.Crossette, Verde, new Color(.55f, 1f, .4f), .5f, 10, 14, 1.7f, .22f, .75f);
-            verde.splitTime = .6f;
+            // Chicas pero legibles: pocas estrellas grandes y una cruz que se abre temprano y de golpe.
+            // Los 18 m son de las estrellas madre; con los brazos el conjunto queda en unos 20 a 22.
+            SmallCross("CrossetteRoja", Rojo, new Color(1f, .12f, .12f));
+            SmallCross("CrossetteVerde", Verde, new Color(.55f, 1f, .4f));
 
             foreach (var name in Names)
             {
@@ -133,6 +133,14 @@ namespace Pirotecnia.EditorTools
             d.gravityScale = .55f;
             Light(d, Color.Lerp(a, Color.white, .15f), 2f, SoundId.SmallBoom, .7f);
         });
+
+        static void SmallCross(string name, Color a, Color b)
+        {
+            var d = Small(name, StarPattern.Crossette, a, b, .5f, 10, 18, 2.4f, .35f, 1.15f);
+            d.splitTime = .45f;
+            d.splitSpeed = 19f;
+            d.splitRate = 4.2f;
+        }
 
         static void Pearl(EffectDef d, Color color)
         {
@@ -172,7 +180,7 @@ namespace Pirotecnia.EditorTools
             d.speed = 0f;
             d.drag = 1f;
             d.gravityScale = 1f;
-            d.splitTime = d.strobeHz = d.crackle01 = 0f;
+            d.splitTime = d.splitSpeed = d.splitRate = d.strobeHz = d.crackle01 = 0f;
             d.flashColor = a;
             d.flashPower = 0f;
             d.burstSound = SoundId.SmallBoom;

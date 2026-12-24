@@ -44,7 +44,7 @@ namespace Pirotecnia
         struct Style
         {
             public float jitter, trailWidth, trailBright, sparkLife, sparkSpread, sparkInherit, sparkSize, sparkBright,
-                spinRadius, spinRate, flashSize, headBright;
+                spinRadius, spinRate, flashSize, headBright, branch;
         }
 
         readonly BurstSlot[] state = new BurstSlot[MaxBursts];
@@ -98,7 +98,9 @@ namespace Pirotecnia
                 SparkSize = Shader.PropertyToID("_SparkSize"), SparkBright = Shader.PropertyToID("_SparkBright"),
                 SplitSpeed = Shader.PropertyToID("_SplitSpeed"), SpinRadius = Shader.PropertyToID("_SpinRadius"),
                 SpinRate = Shader.PropertyToID("_SpinRate"), FlashSize = Shader.PropertyToID("_FlashSize"),
-                HeadBright = Shader.PropertyToID("_HeadBright"), Seed = Shader.PropertyToID("_Seed"),
+                HeadBright = Shader.PropertyToID("_HeadBright"), Branch = Shader.PropertyToID("_Branch"),
+                SplitRate = Shader.PropertyToID("_SplitRate"),
+                CrossArms = Shader.PropertyToID("_CrossArms"), Seed = Shader.PropertyToID("_Seed"),
                 Alpha = Shader.PropertyToID("_Alpha"), Tint = Shader.PropertyToID("_Tint");
         }
 
@@ -326,8 +328,8 @@ namespace Pirotecnia
                     s.sparkLife = 2.6f; s.sparkSpread = .6f; s.sparkInherit = .05f; s.sparkSize = .4f; s.sparkBright = .95f;
                     break;
                 case StarPattern.Palm:
-                    s.jitter = .05f; s.trailWidth = 1f; s.trailBright = .7f; s.sparkLife = 1.2f; s.sparkSpread = 1.4f;
-                    s.sparkSize = .45f;
+                    s.jitter = .02f; s.trailWidth = .8f; s.trailBright = .8f; s.sparkLife = 2.2f; s.sparkSpread = 1.1f;
+                    s.sparkSize = .42f; s.sparkBright = .85f; s.sparkInherit = .02f; s.branch = 1f;
                     break;
                 case StarPattern.Crossette: s.jitter = .04f; s.trailWidth = .5f; s.trailBright = .75f; break;
                 case StarPattern.Crackle: s.trailWidth = .4f; s.trailBright = .45f; break;
@@ -371,6 +373,7 @@ namespace Pirotecnia
             b.SetFloat(Id.SpinRate, s.spinRate);
             b.SetFloat(Id.FlashSize, s.flashSize);
             b.SetFloat(Id.HeadBright, s.headBright);
+            b.SetFloat(Id.Branch, s.branch);
         }
 
         void Setup(MaterialPropertyBlock b, EffectDef def, Vector3 inherited, int seed)
@@ -383,7 +386,9 @@ namespace Pirotecnia
 
             Apply(b, StyleFor(def));
             // La apertura en cruz va en proporción al tamaño del estallido.
-            b.SetFloat(Id.SplitSpeed, def.splitTime > 0f ? def.speed * .75f : 0f);
+            b.SetFloat(Id.SplitSpeed, def.splitSpeed > 0f ? def.splitSpeed : def.splitTime > 0f ? def.speed * .75f : 0f);
+            b.SetFloat(Id.CrossArms, def.splitSpeed > 0f ? 1f : 0f);
+            b.SetFloat(Id.SplitRate, def.splitRate > 0f ? def.splitRate : 2.4f);
             b.SetFloat(Id.Carrier, carrier ? 1f : 0f);
             b.SetFloat(Id.Speed, carrier ? 0f : def.speed);
             b.SetFloat(Id.Drag, def.drag);

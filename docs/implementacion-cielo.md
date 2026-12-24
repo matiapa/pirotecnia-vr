@@ -56,3 +56,18 @@
 ## Sin verificar
 
 - Estéreo single-pass y 72 FPS en el visor: no hay Quest.
+
+## Correcciones tras la revisión (Crossettes chicas y Palmera)
+
+- CrossetteRoja / CrossetteVerde: 10 estrellas de 1,15 m, diámetro de estrellas madre 18 m (con los brazos, ~20-22 m),
+  vida 2,4 s, abren a 0,45 s. `EffectDef` suma `splitSpeed` y `splitRate` (0 = lo de antes, así la Crossette grande no cambia):
+  19 m/s y 4,2. Con `splitSpeed` propio el shader dibuja la estela como brazo recto del centro a cada hija (`_CrossArms`).
+  Con la estela común, a 80 m seguían leyéndose como puntos.
+- Palmera: 14 brazos parejos en azimut (con azar por brazo) y alturas de una tabla (`StarMesh.PalmHeights`). 42 estrellas
+  juntas en la punta (3 por brazo); el brazo es la estela larga (2,2 s) más 22 chispas por estrella repartidas parejo en
+  distancia, que se afinan hacia el origen. Estela y chispas quedan doradas; sólo la punta pasa a verde (`_Branch`).
+  Con menos detalle conserva los 14 brazos.
+- `tools/unity.sh run Pirotecnia.EditorTools.CaptureTool.Effects` -> `exit=0`. Comparando tiras, fuera de estos tres efectos
+  sólo hay diferencias de 1 byte en 1 nivel (ruido de redondeo).
+- `tools/unity.sh edit SkyTests` -> `tests: 12 ok: 12 fallan: 0 omitidos: 0`, `exit=0`.
+- Los otros `.asset` cambian sólo porque se serializan los dos campos nuevos en 0.

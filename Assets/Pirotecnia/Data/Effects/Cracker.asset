@@ -26,6 +26,8 @@ MonoBehaviour:
   splitTime: 0
   strobeHz: 0
   crackle01: 1
+  splitSpeed: 0
+  splitRate: 0
   flashColor: {r: 1, g: 0.2265, b: 0.19250001, a: 1}
   flashPower: 3
   burstSound: 4

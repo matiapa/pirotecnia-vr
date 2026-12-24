@@ -26,6 +26,8 @@ MonoBehaviour:
   splitTime: 0
   strobeHz: 0
   crackle01: 1
+  splitSpeed: 0
+  splitRate: 0
   flashColor: {r: 0.217, g: 0.37, b: 1, a: 1}
   flashPower: 1.2
   burstSound: 6
@@ -58,6 +60,8 @@ MonoBehaviour:
   splitTime: 0
   strobeHz: 0
   crackle01: 1
+  splitSpeed: 0
+  splitRate: 0
   flashColor: {r: 1, g: 0.18100001, b: 0.145, a: 1}
   flashPower: 1.2
   burstSound: 6
@@ -94,6 +98,8 @@ MonoBehaviour:
   splitTime: 0
   strobeHz: 0
   crackle01: 1
+  splitSpeed: 0
+  splitRate: 0
   flashColor: {r: 1, g: 0.18100001, b: 0.145, a: 1}
   flashPower: 1.2
   burstSound: 6
@@ -126,6 +132,8 @@ MonoBehaviour:
   splitTime: 0
   strobeHz: 0
   crackle01: 1
+  splitSpeed: 0
+  splitRate: 0
   flashColor: {r: 0.19, g: 1, b: 0.28, a: 1}
   flashPower: 1.2
   burstSound: 6
@@ -158,6 +166,8 @@ MonoBehaviour:
   splitTime: 0
   strobeHz: 0
   crackle01: 1
+  splitSpeed: 0
+  splitRate: 0
   flashColor: {r: 0.712, g: 0.208, b: 1, a: 1}
   flashPower: 1.2
   burstSound: 6

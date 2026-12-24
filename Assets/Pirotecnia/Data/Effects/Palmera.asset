@@ -16,16 +16,18 @@ MonoBehaviour:
   colorA: {r: 1, g: 0.62, b: 0.14, a: 1}
   colorB: {r: 0.1, g: 1, b: 0.2, a: 1}
   colorChange01: 0.68
-  stars: 112
+  stars: 42
   speed: 42.89352
   drag: 1.9
   gravityScale: 0.75
   life: 3
-  trailSeconds: 1.5
-  starSize: 1.05
+  trailSeconds: 2.2
+  starSize: 1.15
   splitTime: 0
   strobeHz: 0
   crackle01: 0
+  splitSpeed: 0
+  splitRate: 0
   flashColor: {r: 1, g: 0.677, b: 0.269, a: 1}
   flashPower: 3
   burstSound: 1

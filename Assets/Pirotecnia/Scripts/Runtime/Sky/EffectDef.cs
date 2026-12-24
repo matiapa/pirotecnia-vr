@@ -16,6 +16,8 @@ namespace Pirotecnia
         public float colorChange01 = .5f;
         public int stars = 100;
         public float speed, drag, gravityScale = 1f, life = 2f, trailSeconds, starSize = 1f, splitTime, strobeHz, crackle01;
+        [Tooltip("Apertura en cruz: velocidad y frenado. En 0, proporcional al estallido.")]
+        public float splitSpeed, splitRate;
         public Color flashColor = Color.white;
         public float flashPower;
         public SoundId burstSound;
