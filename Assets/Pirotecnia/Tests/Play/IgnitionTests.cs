@@ -91,6 +91,33 @@ namespace Pirotecnia.Tests
         }
 
         [UnityTest]
+        public IEnumerator UnaMechaPrendidaPrendeALaQueTocaDespuesDelContacto()
+        {
+            var prendida = MakeFuse(Vector3.zero, seconds: 20f);
+            var tocando = MakeFuse(new Vector3(.015f, 0f, 0f), seconds: 20f, hold: .4f);
+            var aDiezCm = MakeFuse(new Vector3(-.1f, 0f, 0f), seconds: 20f, hold: .1f);
+            yield return null;
+            prendida.Light();
+            yield return Physics_(.3f);
+            Assert.IsFalse(tocando.Lit, "prendió antes de tiempo");
+            yield return Physics_(.2f);
+            Assert.IsTrue(tocando.Lit);
+            Assert.IsFalse(aDiezCm.Lit);
+        }
+
+        [UnityTest]
+        public IEnumerator UnaMechaConsumidaYaNoContagia()
+        {
+            var gastada = MakeFuse(Vector3.zero, seconds: .1f);
+            gastada.Light();
+            yield return Physics_(.2f);
+            // Pegada a donde quedó la punta consumida.
+            var nueva = MakeFuse(new Vector3(0f, -.04f, 0f), hold: .1f);
+            yield return Physics_(.3f);
+            Assert.IsFalse(nueva.Lit);
+        }
+
+        [UnityTest]
         public IEnumerator LaMechaSeAcortaYBurnedSaleUnaVez()
         {
             var fuse = MakeFuse(Vector3.zero, seconds: .4f);

@@ -12,7 +12,7 @@ namespace Pirotecnia
     public static class IgnitionWorld
     {
         const int MaxBlastsPerStep = 64, MaxPending = 256, MaxColliders = 256;
-        const float Impulse = 1.2f, MaxSpeedChange = 8f;
+        const float Impulse = 1.2f, MaxSpeedChange = 8f, EmberRadius = .02f;
 
         public static event Action<BlastInfo> Blasted;
 
@@ -21,6 +21,8 @@ namespace Pirotecnia
         static readonly List<HeatSource> heats = new List<HeatSource>(32);
         static readonly Queue<BlastInfo> pending = new Queue<BlastInfo>(MaxPending);
         static readonly Collider[] found = new Collider[MaxColliders];
+        // Puntas encendidas al empezar el paso: lo que se prende en este paso contagia recién en el siguiente.
+        static readonly List<Vector3> embers = new List<Vector3>(128);
         static readonly HashSet<Rigidbody> pushed = new HashSet<Rigidbody>();
         static System.Random random = new System.Random();
         static IgnitionDriver driver;
@@ -37,6 +39,7 @@ namespace Pirotecnia
             heats.Clear();
             pending.Clear();
             pushed.Clear();
+            embers.Clear();
             Array.Clear(found, 0, found.Length);
             Blasted = null;
             iterating = blastsThisStep = 0;
@@ -198,13 +201,14 @@ namespace Pirotecnia
             try
             {
                 int n = fuses.Count;
+                bool fire = FindFire();
                 for (int i = 0; i < n && i < fuses.Count; i++)
                 {
                     var f = fuses[i];
                     if (f == null) continue;
                     try
                     {
-                        if (!f.Lit) f.Heat(Touching(f.TipPosition), dt);
+                        if (!f.Lit) f.Heat(fire && Touching(f.TipPosition), dt);
                         else f.Burn(dt);
                     }
                     // Un Burned que falla no puede frenar las demás mechas.
@@ -218,6 +222,22 @@ namespace Pirotecnia
             }
         }
 
+        /// <summary>Junta las brasas y dice si hay algún fuego; si no hay, no se mide ninguna distancia.</summary>
+        static bool FindFire()
+        {
+            embers.Clear();
+            for (int i = 0; i < fuses.Count; i++)
+            {
+                var f = fuses[i];
+                if (f != null && f.Burning) embers.Add(f.TipPosition);
+            }
+            if (embers.Count > 0) return true;
+            for (int i = 0; i < heats.Count; i++)
+                if (heats[i] != null && heats[i].hot) return true;
+            return false;
+        }
+
+        // Sólo se pregunta por mechas apagadas, así que ninguna se toca a sí misma.
         static bool Touching(Vector3 tip)
         {
             for (int i = 0; i < heats.Count; i++)
@@ -226,6 +246,8 @@ namespace Pirotecnia
                 if (h == null || !h.hot) continue;
                 if ((h.transform.position - tip).sqrMagnitude <= h.radius * h.radius) return true;
             }
+            for (int i = 0; i < embers.Count; i++)
+                if ((embers[i] - tip).sqrMagnitude <= EmberRadius * EmberRadius) return true;
             return false;
         }
     }

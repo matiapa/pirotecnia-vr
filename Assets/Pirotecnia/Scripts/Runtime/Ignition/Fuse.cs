@@ -42,6 +42,9 @@ namespace Pirotecnia
         FlashLights lights;
         int hiss = -1, light = -1;
 
+        /// <summary>Prendida y sin consumirse: su brasa contagia.</summary>
+        internal bool Burning => Lit && !done;
+
         internal Vector3 TipPosition => tip != null ? tip.position : transform.position;
 
         internal static void ResetLights() => litLights = 0;

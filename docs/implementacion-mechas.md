@@ -36,5 +36,10 @@
 - `Assets/Pirotecnia/Tests/Play/IgnitionTests.cs`; `Editor/CatalogBuilder.cs`; `Tests/Edit/SkyTests.cs` (Spark en el test de shaders)
 
 ## Dudas
-- Una mecha prendida no prende por contacto a otra (no está pedido); el contagio es por `Blast`, `Sparks` y `HeatSource`.
 - Sin probar en el visor: tamaño del cordón (3 mm de diámetro) y si se encuentra bien la punta de noche.
+
+## Revisión: contagio entre mechas
+- La brasa de una mecha prendida y no consumida prende a otra punta a 2 cm o menos, con el `holdToLight` de esa otra. Las brasas se juntan una vez por paso de física en una lista reutilizada; sin brasas ni fuentes calientes no se mide ninguna distancia. Lo que se prende en un paso contagia desde el siguiente.
+- Rojo: `tools/unity.sh play IgnitionTests` -> `tests: 14 ok: 13 fallan: 1` (`UnaMechaPrendidaPrendeALaQueTocaDespuesDelContacto`, `Expected: True But was: False`).
+- Verde: `tools/unity.sh play IgnitionTests` -> `tests: 14 ok: 14 fallan: 0`.
+- Ojo para la Tarea 6 y 8: puntas a menos de 2 cm entre sí (tira de petardos, batería) se contagian solas.
