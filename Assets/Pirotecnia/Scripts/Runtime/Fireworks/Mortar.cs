@@ -10,7 +10,7 @@ namespace Pirotecnia
     public sealed class Mortar : Firework
     {
         const float G = 9.81f, CatchRadius = .05f, CatchBelow = .1f, CatchAbove = .13f, SlideSeconds = .35f,
-            MinApex = 61f, MaxApex = 70f, RecoilImpulse = 2.5f, TopplingSpin = .9f;
+            MinApex = 61f, MaxApex = 70f, RecoilImpulse = 2.5f, TopplingSpin = 5f, Hop = .5f;
 
         /// <summary>Alto de la boca y del fondo, y radio exterior del tubo.</summary>
         public float mouthY = .4f, bottomY = .03f, rimRadius = .038f;
@@ -123,9 +123,15 @@ namespace Pirotecnia
         void Recoil(Vector3 axis)
         {
             if (body == null || body.isKinematic) return;
-            body.AddForce(-axis * RecoilImpulse, ForceMode.Impulse);
             var tip = Vector3.Cross(Vector3.up, axis);
-            if (tip.magnitude > .12f) body.AddTorque(tip * TopplingSpin, ForceMode.Impulse);
+            if (tip.magnitude <= .12f)
+            {
+                body.AddForce(-axis * RecoilImpulse, ForceMode.Impulse);
+                return;
+            }
+            // Mal apoyado: empujar contra el piso sobre un borde lo enderezaría. Patea, salta y se va para su lado.
+            body.AddTorque(tip.normalized * TopplingSpin, ForceMode.VelocityChange);
+            body.AddForce(Vector3.up * Hop, ForceMode.VelocityChange);
         }
     }
 }

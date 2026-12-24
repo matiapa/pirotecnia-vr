@@ -89,7 +89,8 @@ Shader "Pirotecnia/Star"
                 if (_SpinRadius > 0)
                 {
                     float angle = _SpinRate * t + s.phase * 6.2832;
-                    float r = _SpinRadius * saturate(t * 2.5);
+                    // El giro se cierra hacia el final: la espiral termina en punta y no en un aro.
+                    float r = _SpinRadius * saturate(t * 2.5) * (1.0 - 0.85 * smoothstep(0.45, 1.0, t / max(_Life, 0.1)));
                     p += float3(cos(angle), 0.35 * sin(angle), sin(angle)) * r;
                 }
                 return p;

@@ -2,7 +2,7 @@
 
 ## Estado: hecho
 - `tools/unity.sh edit` -> `tests: 48 ok: 48 fallan: 0`
-- `tools/unity.sh play` -> `tests: 44 ok: 40 fallan: 0 omitidos: 4` (36 s). Los 4 omitidos son las capturas `[Explicit]`,
+- `tools/unity.sh play` -> `tests: 48 ok: 44 fallan: 0 omitidos: 4`. Los 4 omitidos son las capturas `[Explicit]`,
   que pasan 4/4 con `tools/unity.sh play FireworksCaptures`.
 - `PrefabBuilder.BuildAll` corrido de nuevo sobre lo commiteado: sin diferencias en git (salvo lo que Unity reescribe solo).
 
@@ -50,10 +50,40 @@
 encimados (bombas, candela, cañita, petardo, sidra), estrellita rala, llama de bengala chica, volcán ralo y chasquidos
 invisibles (estirados por velocidad estando quietos).
 
+## Revisión del coordinador (cuatro hallazgos)
+
+### 1. Aturdimiento sólo con golpes fuertes
+`PlayerSenses`: velo, zumbido y `Muffle` sólo con `power >= .5`. Cerca y flojo (salida del mortero .1, brasa .25, petardos
+de la batería .06) es sólo vibración `max(.15, power)` durante 0,1 s; no tapa un golpe fuerte en curso.
+Test `ElMorteroAlLadoNoAturdeYElPetardoSi` (a 1 m).
+
+### 2. Candela clavada y batería colgada
+- `Soil` (marcador): **la escena de la Tarea 7 lo pone en los colliders de tierra o pasto** (en el mismo objeto del collider o
+  en un padre). La candela (`Stake`) soltada con la base a menos de 5 cm y a menos de 50° de la vertical queda cinemática,
+  hundida 4 cm. Se saca agarrándola; un `Blast` con `power >= 1` a menos de 1 m la desclava.
+- `Hook` (marcador): **la escena pone un objeto vacío con `Hook` en cada punto donde colgar** (clavo, alambre, rama), con al
+  menos 55 cm libres hacia abajo. No lleva collider. La batería (`Hanger`) soltada con la punta opuesta a la mecha a menos de
+  12 cm de un `Hook` libre queda vertical con la mecha abajo y se sacude al reventar. Se descuelga al agarrarla; gastada o
+  destruida libera el gancho (gastada, además, cae).
+- La base común es `Perch`: acomoda un frame después de soltar, cuando XRI ya aplicó el envión.
+- Tests `LaCandelaSeClavaEnLaTierraYSeDesclava` y `LaBateriaSeCuelgaSeSacudeYLiberaElGancho`.
+
+### 3. Giratorios sin aro
+Vida 1,7 s (antes 2,5): se apagan antes del apogeo. En `Star.shader` el radio del giro se cierra al 15 % entre el 45 % y el
+100 % de la vida. Tira rehecha con `tools/unity.sh play FireworksCaptures.Tortas` (`tests: 1 ok: 1`): ya no hay aro.
+
+### 4. Retroceso del mortero
+El test `ElRetrocesoSoloVolteaElMorteroMalApoyado` encontró un defecto: inclinado 20° **no se volcaba**; el empujón hacia
+abajo sobre un borde lo enderezaba. Rojo: `tools/unity.sh play FireworksTests` -> `tests: 11 ok: 10 fallan: 1`
+(`inclinado termina volcado, Expected: greater than 70.0f But was: 0.0f`). Ahora, mal apoyado (más de 7°), recibe un giro
+hacia su lado y un saltito en lugar del empujón. Derecho queda parado; a 20° termina acostado (97°).
+
+### Resultados finales
+- `tools/unity.sh play FireworksTests` -> `tests: 11 ok: 11 fallan: 0`
+- `tools/unity.sh edit` -> `tests: 48 ok: 48 fallan: 0 omitidos: 0`
+- `tools/unity.sh play` -> `tests: 48 ok: 44 fallan: 0 omitidos: 4` (las capturas `[Explicit]`)
+
 ## Pendientes y dudas
-- Del diseño, fuera de la tabla del brief y sin hacer: clavar la candela en la tierra (hoy se apoya sobre una base chata)
-  y colgar la batería.
-- Los giratorios, cerca del apogeo, dibujan un aro (efecto del shader de la Tarea 2).
 - Una bomba ya metida no se puede sacar con la mano; hay que dar vuelta el tubo.
-- Sin visor: tamaños en la mano, retroceso del mortero (no hay test de que vuelque), vibración, y el costo en Quest 2
+- Sin visor: tamaños en la mano, fuerza del retroceso, clavar y colgar con la mano real, vibración, y el costo en Quest 2
   del halo de la bengala, el humo cercano y el volcán.

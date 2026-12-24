@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 5504037107846293558}
   - component: {fileID: 3009035083251734205}
   - component: {fileID: 7741936672433281442}
+  - component: {fileID: 3765265572211064025}
   m_Layer: 0
   m_Name: Candela
   m_TagString: Untagged
@@ -261,6 +262,18 @@ MonoBehaviour:
   mouthArea: {x: 0, y: 0}
   handheld: 1
   model: {fileID: 3620994259165703547}
+--- !u!114 &3765265572211064025
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1281694196047906259}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6eea2a1516c564a94befec7e14cc4ae5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Pirotecnia::Pirotecnia.Stake
 --- !u!1 &2466074369635775682
 GameObject:
   m_ObjectHideFlags: 0

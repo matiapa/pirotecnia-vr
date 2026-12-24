@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 2872678445655197567}
   - component: {fileID: 308017225634125355}
   - component: {fileID: 3415255183879736850}
+  - component: {fileID: 5625543143459530669}
   - component: {fileID: 209050799040516641}
   m_Layer: 0
   m_Name: Bateria
@@ -217,6 +218,19 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.485, y: 0.012, z: 0.08}
   m_Center: {x: 0.018, y: 0.006, z: 0}
+--- !u!114 &5625543143459530669
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 660944521641069635}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2874de04851b48f489f879bee06f7bb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Pirotecnia::Pirotecnia.Hanger
+  top: {x: 0.257, y: 0.006, z: 0}
 --- !u!114 &209050799040516641
 MonoBehaviour:
   m_ObjectHideFlags: 0

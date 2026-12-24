@@ -23,12 +23,14 @@ namespace Pirotecnia
         Vector3[] vertices, centers;
         Mesh mesh;
         Rigidbody body;
+        Hanger hanger;
         float elapsed, flashAt;
 
         protected override void Awake()
         {
             base.Awake();
             TryGetComponent(out body);
+            TryGetComponent(out hanger);
         }
 
         protected override void OnBurned()
@@ -81,7 +83,8 @@ namespace Pirotecnia
                 FlashLights.Instance.Flash(at, new Color(1f, .75f, .45f), 1.1f, .09f);
             }
             Fx.Bang(at, .45f, paper, 4);
-            if (body != null && !body.isKinematic)
+            if (hanger != null && hanger.Fixed) hanger.Jolt();
+            else if (body != null && !body.isKinematic)
             {
                 var impulse = new Vector3(Random.Range(-.25f, .25f), Random.Range(.2f, .9f), Random.Range(-.25f, .25f));
                 body.AddForceAtPosition(impulse * (body.mass * .9f), at, ForceMode.Impulse);

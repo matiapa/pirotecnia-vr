@@ -409,6 +409,191 @@ namespace Pirotecnia.Tests
             Assert.IsTrue(Spent(petard));
         }
 
+        /// <summary>Un piso con la cara de arriba en y = 0.</summary>
+        GameObject Floor(Vector3 center)
+        {
+            var floor = Make("piso", center + Vector3.down * .5f);
+            floor.AddComponent<BoxCollider>().size = new Vector3(6f, 1f, 6f);
+            return floor;
+        }
+
+        PlayerSenses Senses(Vector3 head)
+        {
+            var senses = Make("sentidos", Vector3.zero).AddComponent<PlayerSenses>();
+            senses.head = Make("cabeza", head).transform;
+            return senses;
+        }
+
+        [UnityTest]
+        public IEnumerator ElMorteroAlLadoNoAturdeYElPetardoSi()
+        {
+            var mortar = Spawn<Mortar>("Mortero", Vector3.zero);
+            var shell = Spawn<MortarShell>("Bomba_Peonia", new Vector3(5f, 1f, 0f), null, true);
+            var senses = Senses(mortar.Mouth + new Vector3(1f, 0f, 0f));
+            yield return null;
+            Move(shell, mortar.Mouth, Quaternion.identity);
+            yield return Wait(.5f);
+            shell.fuse.seconds = .2f;
+            shell.Light();
+            yield return Until(() => Projectile.InFlight > 0, 2f);
+            yield return null;
+            Assert.AreEqual(0, senses.Flashes);
+            Assert.AreEqual(0f, sound.Muffling);
+            Assert.Greater(senses.LastRumble, .1f, "se siente");
+
+            var petard = Spawn<Firecracker>("Petardo", senses.head.position + new Vector3(1f, -.03f, 0f));
+            yield return null;
+            petard.fuse.seconds = .2f;
+            petard.Light();
+            yield return Until(() => Spent(petard), 2f);
+            Assert.AreEqual(1, senses.Flashes);
+            Assert.Greater(sound.Muffling, 0f);
+        }
+
+        [UnityTest]
+        public IEnumerator ElRetrocesoSoloVolteaElMorteroMalApoyado()
+        {
+            var tilts = new[] { 0f, 20f };
+            var mortars = new Mortar[2];
+            var shells = new MortarShell[2];
+            for (int i = 0; i < 2; i++)
+            {
+                var at = new Vector3(i * 10f, 0f, 0f);
+                Floor(at);
+                mortars[i] = Spawn<Mortar>("Mortero", at);
+                shells[i] = Spawn<MortarShell>("Bomba_Peonia", at + new Vector3(2f, 1f, 0f), null, true);
+            }
+            yield return null;
+            for (int i = 0; i < 2; i++) Move(shells[i], mortars[i].Mouth, Quaternion.identity);
+            yield return Wait(.5f);
+            for (int i = 0; i < 2; i++)
+            {
+                Assert.AreSame(shells[i], mortars[i].Loaded);
+                // Inclinado, apoyado en el borde de la base; se suelta justo antes del tiro.
+                var turn = Quaternion.Euler(0f, 0f, -tilts[i]);
+                Move(mortars[i], new Vector3(i * 10f, Mathf.Sin(tilts[i] * Mathf.Deg2Rad) * .085f + .001f, 0f), turn);
+                var body = mortars[i].GetComponent<Rigidbody>();
+                body.constraints = RigidbodyConstraints.None;
+                body.useGravity = true;
+                shells[i].fuse.seconds = .03f;
+                shells[i].Light();
+            }
+            yield return Wait(3f);
+            Assert.IsNull(mortars[0].Loaded);
+            Assert.Less(Vector3.Angle(mortars[0].transform.up, Vector3.up), 5f, "derecho sigue parado");
+            Assert.Greater(Vector3.Angle(mortars[1].transform.up, Vector3.up), 70f, "inclinado termina volcado");
+        }
+
+        [UnityTest]
+        public IEnumerator LaCandelaSeClavaEnLaTierraYSeDesclava()
+        {
+            Floor(Vector3.zero).AddComponent<Soil>();
+            Floor(new Vector3(10f, 0f, 0f));
+            var candle = Spawn<Stake>("Candela", new Vector3(0f, .5f, 0f), null, true);
+            var hand = MakeHand(candle.transform.position);
+            candle.GetComponent<Rigidbody>().useGravity = false;
+            yield return null;
+
+            IEnumerator Drop(Vector3 at, float tilt)
+            {
+                manager.SelectEnter((IXRSelectInteractor)hand, (IXRSelectInteractable)candle.GetComponent<XRGrabInteractable>());
+                yield return null;
+                hand.transform.position = at;
+                Move(candle, at, Quaternion.Euler(0f, 0f, tilt));
+                manager.SelectExit((IXRSelectInteractor)hand, (IXRSelectInteractable)candle.GetComponent<XRGrabInteractable>());
+                yield return Wait(.1f);
+            }
+
+            var body = candle.GetComponent<Rigidbody>();
+            yield return Drop(new Vector3(10f, .02f, 0f), 0f);
+            Assert.IsFalse(candle.Fixed, "sin tierra no se clava");
+            yield return Drop(new Vector3(0f, .02f, 0f), 70f);
+            Assert.IsFalse(candle.Fixed, "muy acostada no");
+            yield return Drop(new Vector3(0f, .2f, 0f), 0f);
+            Assert.IsFalse(candle.Fixed, "lejos del piso no");
+            yield return Drop(new Vector3(0f, .03f, 0f), 30f);
+            Assert.IsTrue(candle.Fixed);
+            Assert.IsTrue(body.isKinematic);
+            Assert.AreEqual(30f, Vector3.Angle(candle.transform.up, Vector3.up), 1f);
+            Assert.That(candle.transform.position.y, Is.InRange(-.045f, -.025f), "hundida");
+
+            // Se saca agarrándola, y soltada lejos vuelve a ser un cuerpo suelto.
+            yield return Drop(new Vector3(0f, .6f, 0f), 0f);
+            Assert.IsFalse(candle.Fixed);
+            Assert.IsFalse(body.isKinematic);
+
+            yield return Drop(new Vector3(0f, .03f, 0f), 0f);
+            Assert.IsTrue(candle.Fixed);
+            IgnitionWorld.Blast(new BlastInfo { pos = new Vector3(.5f, .1f, 0f), radius = .1f, power = .5f });
+            Assert.IsTrue(candle.Fixed, "un golpe flojo no la mueve");
+            IgnitionWorld.Blast(new BlastInfo { pos = new Vector3(.5f, .1f, 0f), radius = 2f, power = 1f });
+            Assert.IsFalse(candle.Fixed);
+            Assert.IsFalse(body.isKinematic);
+        }
+
+        [UnityTest]
+        public IEnumerator LaBateriaSeCuelgaSeSacudeYLiberaElGancho()
+        {
+            var hook = Make("clavo", new Vector3(0f, 2f, 0f)).AddComponent<Hook>();
+            var battery = Spawn<FirecrackerString>("Bateria", new Vector3(3f, 1f, 0f), null, true);
+            var hanger = battery.GetComponent<Hanger>();
+            var body = battery.GetComponent<Rigidbody>();
+            var grab = (IXRSelectInteractable)battery.GetComponent<XRGrabInteractable>();
+            body.useGravity = false;
+            var hand = MakeHand(battery.transform.position);
+            yield return null;
+
+            IEnumerator Drop(Vector3 topAt)
+            {
+                manager.SelectEnter((IXRSelectInteractor)hand, grab);
+                yield return null;
+                var at = topAt - hanger.top;
+                hand.transform.position = at;
+                Move(battery, at, Quaternion.identity);
+                manager.SelectExit((IXRSelectInteractor)hand, grab);
+                yield return Wait(.1f);
+            }
+
+            yield return Drop(hook.transform.position + new Vector3(.3f, 0f, 0f));
+            Assert.IsFalse(hanger.Fixed, "lejos del gancho no");
+            yield return Drop(hook.transform.position + new Vector3(.08f, 0f, 0f));
+            Assert.IsTrue(hanger.Fixed);
+            Assert.AreSame(hanger, hook.Occupant);
+            Assert.Less(battery.fuse.transform.position.y, 1.6f, "la mecha queda abajo");
+            Assert.Less(Vector3.Distance(battery.transform.TransformPoint(hanger.top), hook.transform.position), .01f);
+
+            yield return Drop(hook.transform.position + new Vector3(.3f, 0f, 0f));
+            Assert.IsNull(hook.Occupant, "al agarrarla se descuelga");
+            yield return Drop(hook.transform.position);
+            battery.fuse.seconds = .1f;
+            battery.Light();
+            var rest = battery.transform.rotation;
+            float shake = 0f;
+            yield return Until(() => battery.Bangs > 20, 4f);
+            for (int i = 0; i < 60; i++)
+            {
+                yield return null;
+                shake = Mathf.Max(shake, Quaternion.Angle(rest, battery.transform.rotation));
+                Assert.Less(Vector3.Distance(battery.transform.TransformPoint(hanger.top), hook.transform.position), .01f);
+            }
+            Assert.That(shake, Is.InRange(.3f, 25f));
+            yield return Until(() => Spent(battery), 8f);
+            yield return null;
+            Assert.IsNull(hook.Occupant, "gastada libera el gancho");
+            Assert.IsFalse(body.isKinematic);
+
+            // Y si se la destruye colgada, también.
+            var other = Spawn<FirecrackerString>("Bateria", new Vector3(6f, 1f, 0f), null, true);
+            battery = other;
+            hanger = other.GetComponent<Hanger>();
+            grab = (IXRSelectInteractable)other.GetComponent<XRGrabInteractable>();
+            yield return null;
+            yield return Drop(hook.transform.position);
+            Assert.AreSame(hanger, hook.Occupant);
+            Object.DestroyImmediate(other.gameObject);
+            Assert.IsTrue(hook.Occupant == null);
+        }
+
         TestHand MakeHand(Vector3 pos)
         {
             var hand = Make("mano", pos).AddComponent<TestHand>();

@@ -20,8 +20,8 @@ MonoBehaviour:
   speed: 37.933285
   drag: 0.55
   gravityScale: 1
-  life: 2.5
-  trailSeconds: 1
+  life: 1.7
+  trailSeconds: 0.8
   starSize: 1.25
   splitTime: 0
   strobeHz: 0

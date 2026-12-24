@@ -149,8 +149,9 @@ namespace Pirotecnia.EditorTools
 
             Build("CometaDorado", d => Carrier(d, StarPattern.Comet, new Color(1f, .75f, .3f), Oro, height: 34, life: 2.4f, drag: .5f,
                 trail: 1.6f, size: 1.5f, stars: 1));
-            Build("GiratorioPlata", d => Carrier(d, StarPattern.Spinner, Blanco, Plata, 32, 2.5f, .55f, 1f, 1.25f, 3));
-            Build("GiratorioOro", d => Carrier(d, StarPattern.Spinner, new Color(1f, .8f, .35f), Oro, 32, 2.5f, .55f, 1f, 1.25f, 3));
+            // Se apagan antes del apogeo: frenados, el giro dibuja un aro quieto.
+            Build("GiratorioPlata", d => Carrier(d, StarPattern.Spinner, Blanco, Plata, 32, 1.7f, .55f, .8f, 1.25f, 3));
+            Build("GiratorioOro", d => Carrier(d, StarPattern.Spinner, new Color(1f, .8f, .35f), Oro, 32, 1.7f, .55f, .8f, 1.25f, 3));
 
             Build("EstruendoTitanio", d =>
             {

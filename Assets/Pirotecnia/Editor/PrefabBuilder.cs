@@ -205,6 +205,7 @@ namespace Pirotecnia.EditorTools
             launcher.mouthArea = Vector2.zero;
             launcher.handheld = true;
             launcher.model = model;
+            go.AddComponent<Stake>();
             launcher.fuse = AddFuse(go.transform, new Vector3(.006f, .398f, 0f), new Vector3(.02f, .055f, 0f), 4f);
             Save(go);
         }
@@ -398,6 +399,7 @@ namespace Pirotecnia.EditorTools
             var renderer = Part(go.transform, "petardos", crackers, "bateria_petardos");
             Part(go.transform, "trenza", braid, "bateria_trenza");
             AddBox(go, new Vector3(.018f, .006f, 0f), new Vector3(Length + .045f, .012f, .08f));
+            go.AddComponent<Hanger>().top = new Vector3(Length * .5f + .037f, .006f, 0f);
             var battery = go.AddComponent<FirecrackerString>();
             battery.count = Pairs * 2;
             battery.seconds = 8f;

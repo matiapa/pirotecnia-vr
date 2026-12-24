@@ -4,12 +4,14 @@ using UnityEngine.XR.Interaction.Toolkit.Inputs.Haptics;
 namespace Pirotecnia
 {
     /// <summary>
-    /// Lo que siente el jugador con una explosión a ras del suelo: cerca, velo blanco, vibración, zumbido y oído
-    /// tapado; más lejos, sólo vibración que se apaga con la distancia.
+    /// Lo que siente el jugador con una explosión a ras del suelo: cerca y fuerte, velo blanco, vibración, zumbido y
+    /// oído tapado; cerca y floja, o más lejos, sólo vibración que se apaga con la distancia.
     /// </summary>
     public sealed class PlayerSenses : MonoBehaviour
     {
         const float Near = 1.5f, Far = 12f, VeilSeconds = .15f, VeilPeak = .85f, MuffleSeconds = 4f;
+        /// <summary>Desde esta potencia una explosión cercana aturde (velo, zumbido y oído tapado).</summary>
+        const float StunPower = .5f, MinRumble = .15f;
         /// <summary>Entre destellos, aunque explote una batería al lado (fotosensibilidad).</summary>
         const float FlashInterval = .5f;
 
@@ -67,6 +69,12 @@ namespace Pirotecnia
                 return;
             }
 
+            if (b.power < StunPower)
+            {
+                // Una brasa o el golpe del tubo se sienten en la mano, pero no aturden.
+                Rumble(b.pos, Mathf.Max(MinRumble, b.power), .1f);
+                return;
+            }
             Rumble(b.pos, 1f, .4f);
             if (Time.time - lastFlash < FlashInterval) return;
             lastFlash = Time.time;
