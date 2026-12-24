@@ -1,6 +1,6 @@
 # Simulador de pirotecnia: Navidad en Lamarque
 
-Fecha: 2026-12-24 · Estado: esperando aprobación
+Fecha: 2026-12-24 · Estado: aprobado por Matías el 2026-12-24
 
 Marcas: **[Matías]** lo pidió o decidió él. **[Propuesta]** lo decidí yo y se puede corregir.
 
