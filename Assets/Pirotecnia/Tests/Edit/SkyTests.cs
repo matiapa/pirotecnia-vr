@@ -141,6 +141,7 @@ namespace Pirotecnia.Tests
         [TestCase("Pirotecnia/World")]
         [TestCase("Pirotecnia/Smoke")]
         [TestCase("Pirotecnia/NightSky")]
+        [TestCase("Pirotecnia/Spark")]
         public void Shader_SinErrores(string nombre)
         {
             var shader = Shader.Find(nombre);

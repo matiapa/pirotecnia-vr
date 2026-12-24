@@ -35,6 +35,11 @@ namespace Pirotecnia.EditorTools
             AssetDatabase.Refresh();
             BuildMaterial("Estrella", "Pirotecnia/Star");
             BuildMaterial("Humo", "Pirotecnia/Smoke");
+            BuildMaterial("Chispa", "Pirotecnia/Spark");
+            // La mecha brilla un poco sola: de noche hay que poder encontrarle la punta.
+            var mecha = BuildMaterial("Mecha", "Pirotecnia/World");
+            mecha.SetFloat("_Emission", .45f);
+            EditorUtility.SetDirty(mecha);
 
             var subida = BuildSub("Peonia", "Subida", d =>
             {
@@ -233,11 +238,14 @@ namespace Pirotecnia.EditorTools
             return sub;
         }
 
-        static void BuildMaterial(string name, string shader)
+        static Material BuildMaterial(string name, string shader)
         {
             string path = $"{MaterialsFolder}/{name}.mat";
-            if (AssetDatabase.LoadAssetAtPath<Material>(path) != null) return;
-            AssetDatabase.CreateAsset(new Material(Shader.Find(shader)), path);
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material != null) return material;
+            material = new Material(Shader.Find(shader));
+            AssetDatabase.CreateAsset(material, path);
+            return material;
         }
     }
 }
