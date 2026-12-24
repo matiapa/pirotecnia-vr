@@ -32,6 +32,9 @@ namespace Pirotecnia
         State state;
         XRGrabInteractable grab;
 
+        /// <summary>Time.time en que quedó gastado.</summary>
+        internal float SpentAt { get; private set; }
+
         public State Current => state == State.Idle && fuse != null && fuse.Lit ? State.Fusing : state;
 
         /// <summary>En una mano. Estar puesto en un socket no cuenta.</summary>
@@ -104,6 +107,7 @@ namespace Pirotecnia
         {
             if (state == State.Spent) return;
             state = State.Spent;
+            SpentAt = Time.time;
             spent.Add(this);
             // El recién gastado nunca se va.
             for (int i = 0; i < spent.Count - 1 && spent.Count > MaxSpent; i++)

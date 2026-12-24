@@ -6,6 +6,13 @@ Primera corrida con código: 11 tests, 9 ok; los 2 fallos eran del test (con int
 Verde final: suite completa `edit` 48/48 y `play` 30/30 (incluye los 11 de `HandsTests`).
 Visual: llama, chispa de piedra y velo revisados en capturas con una prueba temporal (borrada). Sin probar en visor.
 
+## Revisión: los gastados ya no traban la mesa
+Cumplida la espera, si lo que ocupa el lugar son sólo `Firework` gastados hace `restockSeconds` o más y sin mano que los tenga, `SupplyTable` los saca con `Firework.Discard` y repone. Cualquier otra cosa (sin gastar, agarrada, encendedor) bloquea como antes y no se borra nada. La espera del resto cuenta desde que quedó gastado (`Firework.SpentAt`).
+
+`tools/unity.sh play HandsTests`
+- Rojo (tests nuevos, código viejo): `tests: 14 ok: 13 fallan: 1` (`LoQueSeQuemaQuietoEnSuLugarSeReemplazaALosCuatroSegundosDeGastado`; los otros dos nuevos cuidan lo que ya andaba).
+- Verde: `tests: 14 ok: 14 fallan: 0 omitidos: 0`, `exit=0`.
+
 ## Archivos
 - `Scripts/Runtime/Fireworks/Firework.cs`
 - `Scripts/Runtime/Hands/{Lighter,SupplyTable,ResetGesture,PlayerSenses}.cs`
@@ -34,5 +41,4 @@ Visual: llama, chispa de piedra y velo revisados en capturas con una prueba temp
 - Explosión cerca (< 1,5 m): vibración a tope; velo, zumbido y oído tapado como mucho cada 0,5 s.
 
 ## Dudas
-- Un artefacto que se quema quieto en su lugar de la mesa deja ese lugar ocupado hasta que lo saquen o se reinicie (por "no reponer si hay algo").
 - La vibración usa los `HapticImpulsePlayer` de la escena (el rig base los trae); falta confirmarlo en el visor, igual que el botón de menú.

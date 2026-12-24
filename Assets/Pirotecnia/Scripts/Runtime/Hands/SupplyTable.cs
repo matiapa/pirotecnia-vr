@@ -1,10 +1,12 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Pirotecnia
 {
     /// <summary>
     /// La mesa: un prefab por lugar (prefabs[i] en slots[i]). Repone cuando lo que había se alejó, se prendió o
-    /// ya no existe, y sólo si el lugar está libre.
+    /// ya no existe, y sólo si el lugar está libre. Los restos gastados que nadie tiene en la mano no cuentan:
+    /// después de verse un rato se sacan.
     /// </summary>
     public sealed class SupplyTable : MonoBehaviour
     {
@@ -22,6 +24,7 @@ namespace Pirotecnia
         }
 
         readonly Collider[] found = new Collider[32];
+        readonly List<Firework> remains = new List<Firework>(32);
         Place[] places;
 
         void Start()
@@ -62,29 +65,48 @@ namespace Pirotecnia
                     continue;
                 }
                 places[i].wait += Time.deltaTime;
-                if (places[i].wait >= restockSeconds - 1e-3f && !Occupied(i)) Spawn(i);
+                if (places[i].wait >= restockSeconds - 1e-3f && TryClear(i)) Spawn(i);
             }
         }
 
-        /// <summary>Algo en el lugar: aparecer encima haría explotar la física.</summary>
-        bool Occupied(int slot)
+        /// <summary>
+        /// Deja el lugar libre para reponer, o devuelve false sin borrar nada si hay algo que respetar:
+        /// aparecer encima haría explotar la física.
+        /// </summary>
+        bool TryClear(int slot)
         {
             var pos = slots[slot].position;
+            remains.Clear();
             var live = Firework.Live;
             for (int i = 0; i < live.Count; i++)
-                if ((live[i].transform.position - pos).sqrMagnitude < Clear * Clear && !IsNeighbour(live[i].gameObject, slot))
-                    return true;
+                if ((live[i].transform.position - pos).sqrMagnitude < Clear * Clear && !IsNeighbour(live[i].gameObject, slot)
+                    && !IsOldRemain(live[i]))
+                    return false;
 
             // Lo demás que sea suelto (el encendedor, partes largas de un artefacto).
             int n = Physics.OverlapSphereNonAlloc(pos, Clear, found, ~0, QueryTriggerInteraction.Ignore);
-            bool occupied = false;
+            bool blocked = false;
             for (int i = 0; i < n; i++)
             {
                 var body = found[i].attachedRigidbody;
                 found[i] = null;
-                if (body != null && !body.isKinematic && !IsNeighbour(body.gameObject, slot)) occupied = true;
+                if (blocked || body == null || body.isKinematic || IsNeighbour(body.gameObject, slot)) continue;
+                var firework = body.GetComponentInParent<Firework>();
+                blocked = firework == null || !IsOldRemain(firework);
             }
-            return occupied;
+            if (blocked) return false;
+
+            for (int i = 0; i < remains.Count; i++) Firework.Discard(remains[i]);
+            remains.Clear();
+            return true;
+        }
+
+        /// <summary>Gastado hace rato y sin mano que lo tenga. Lo anota para sacarlo.</summary>
+        bool IsOldRemain(Firework f)
+        {
+            if (f.Current != Firework.State.Spent || f.Held || Time.time - f.SpentAt < restockSeconds - 1e-3f) return false;
+            if (!remains.Contains(f)) remains.Add(f);
+            return true;
         }
 
         /// <summary>Lo de otro lugar que sigue sin tocar: con lugares juntos no tiene que bloquear.</summary>
@@ -109,7 +131,7 @@ namespace Pirotecnia
             // Lo que quedó agarrado deja de ser de su lugar.
             System.Array.Clear(places, 0, places.Length);
             for (int i = 0; i < places.Length; i++)
-                if (Usable(i) && !Occupied(i)) Spawn(i);
+                if (Usable(i) && TryClear(i)) Spawn(i);
         }
     }
 }

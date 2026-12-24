@@ -225,6 +225,56 @@ namespace Pirotecnia.Tests
         }
 
         [UnityTest]
+        public IEnumerator LoQueSeQuemaQuietoEnSuLugarSeReemplazaALosCuatroSegundosDeGastado()
+        {
+            var table = MakeTable();
+            yield return Wait(.1f);
+            var old = All()[0];
+            old.activeSeconds = 2f;
+            old.GetComponentInChildren<Fuse>().Light();
+            yield return Wait(2.6f);
+            Assert.AreEqual(Firework.State.Spent, old.Current);
+            yield return Wait(3.3f);
+            Assert.IsTrue(old != null, "el resto se tiene que ver un rato: 4 s desde que se gastó, no desde que se prendió");
+            Assert.AreEqual(1, All().Length);
+            yield return Wait(1f);
+            Assert.IsTrue(old == null);
+            Assert.AreEqual(1, All().Length);
+            Assert.AreEqual(Firework.State.Idle, All()[0].Current);
+        }
+
+        [UnityTest]
+        public IEnumerator MientrasEstaActivoEnSuLugarNoSeBorraNiSeRepone()
+        {
+            var table = MakeTable();
+            table.restockSeconds = .5f;
+            yield return Wait(.1f);
+            var item = All()[0];
+            item.activeSeconds = 20f;
+            item.GetComponentInChildren<Fuse>().Light();
+            yield return Wait(2f);
+            Assert.AreEqual(Firework.State.Active, item.Current);
+            Assert.AreEqual(1, All().Length);
+        }
+
+        [UnityTest]
+        public IEnumerator UnGastadoEnLaManoSobreElLugarNoSeBorra()
+        {
+            var table = MakeTable();
+            table.restockSeconds = .5f;
+            yield return Wait(.1f);
+            var item = All()[0];
+            var hand = MakeHand(table.slots[0].position);
+            yield return null;
+            Grab(hand, item);
+            item.ForceActivate();
+            item.ForceFinish();
+            yield return Wait(2f);
+            Assert.IsTrue(item != null && item.Held);
+            Assert.AreEqual(1, All().Length);
+        }
+
+        [UnityTest]
         public IEnumerator ConSesentaRestosQuedanCuarentaYSeVanLosMasViejos()
         {
             var items = new List<TestFirework>();
