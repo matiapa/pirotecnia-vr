@@ -39,7 +39,7 @@ namespace Pirotecnia
         Mesh mesh;
         HeatSource heat;
         Transform emberRoot;
-        ParticleSystem core, spray, smoke;
+        ParticleSystem core, halo, spray, smoke;
         TrailRenderer streak;
         float age, shaped = -1f;
         bool started, over;
@@ -101,7 +101,7 @@ namespace Pirotecnia
             emberRoot.localPosition = new Vector3(0f, EmberY, 0f);
             if (light >= 0 && FlashLights.Instance != null)
                 FlashLights.Instance.Move(light, emberRoot.position + Vector3.up * .03f,
-                    sparkler ? Random.Range(.35f, .6f) : Random.Range(1.75f, 2.1f));
+                    sparkler ? Random.Range(.35f, .6f) : Random.Range(1.5f, 1.75f));
         }
 
         void Begin()
@@ -114,7 +114,7 @@ namespace Pirotecnia
             if (SoundField.Instance != null)
                 loop = SoundField.Instance.Loop(sparkler ? SoundId.SparklerFizz : SoundId.FlareBurn, emberRoot, 1f);
             if (FlashLights.Instance != null)
-                light = FlashLights.Instance.Hold(emberRoot.position, sparkler ? Gold : Tint, sparkler ? .5f : 1.9f);
+                light = FlashLights.Instance.Hold(emberRoot.position, sparkler ? Gold : Tint, sparkler ? .5f : 1.6f);
             Shape(0f);
         }
 
@@ -122,6 +122,7 @@ namespace Pirotecnia
         {
             if (heat != null) heat.hot = false;
             if (core != null) core.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            if (halo != null) halo.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             if (spray != null) spray.Stop(true, ParticleSystemStopBehavior.StopEmitting);
             if (smoke != null) smoke.Stop(true, ParticleSystemStopBehavior.StopEmitting);
             if (streak != null) streak.emitting = false;
@@ -143,11 +144,11 @@ namespace Pirotecnia
             emission.rateOverTime = 70f;
 
             // Hebras finas que salen en todas direcciones y, al morir, se ramifican en un segundo chispazo.
-            spray = Fx.Build(emberRoot, "chispas", Fx.Spark, 60);
+            spray = Fx.Build(emberRoot, "chispas", Fx.Spark, 80);
             main = spray.main;
             main.startLifetime = new ParticleSystem.MinMaxCurve(.07f, .2f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(.35f, .95f);
-            main.startSize = new ParticleSystem.MinMaxCurve(.0022f, .004f);
+            main.startSize = new ParticleSystem.MinMaxCurve(.0028f, .005f);
             main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, .97f, .85f), new Color(1f, .74f, .32f));
             main.gravityModifier = .25f;
             var shape = spray.shape;
@@ -155,15 +156,15 @@ namespace Pirotecnia
             shape.shapeType = ParticleSystemShapeType.Sphere;
             shape.radius = .002f;
             emission = spray.emission;
-            emission.rateOverTime = 110f;
+            emission.rateOverTime = 260f;
             Fx.FadeOut(spray, new Color(1f, .6f, .25f), .7f);
             Fx.Stretch(spray, 2f, .045f);
 
-            var fork = Fx.Build(spray.transform, "ramas", Fx.Spark, 170);
+            var fork = Fx.Build(spray.transform, "ramas", Fx.Spark, 260);
             main = fork.main;
             main.startLifetime = new ParticleSystem.MinMaxCurve(.03f, .09f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(.12f, .4f);
-            main.startSize = new ParticleSystem.MinMaxCurve(.0017f, .003f);
+            main.startSize = new ParticleSystem.MinMaxCurve(.0022f, .004f);
             main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, .93f, .7f), new Color(1f, .65f, .25f));
             shape = fork.shape;
             shape.enabled = true;
@@ -197,12 +198,22 @@ namespace Pirotecnia
             var main = core.main;
             main.startLifetime = new ParticleSystem.MinMaxCurve(.08f, .18f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(.1f, .45f);
-            main.startSize = new ParticleSystem.MinMaxCurve(.035f, .085f);
+            main.startSize = new ParticleSystem.MinMaxCurve(.05f, .12f);
             main.startColor = new ParticleSystem.MinMaxGradient(Tint, Color.Lerp(Tint, Color.white, .55f));
             Fx.Cone(core, 14f, .006f);
             var emission = core.emission;
             emission.rateOverTime = 150f;
             Fx.FadeOut(core, Tint, .3f);
+
+            halo = Fx.Build(up, "halo", Fx.Spark, 8, ParticleSystemSimulationSpace.Local);
+            main = halo.main;
+            main.startLifetime = .1f;
+            main.startSpeed = 0f;
+            main.startSize = new ParticleSystem.MinMaxCurve(.3f, .42f);
+            main.startColor = new Color(Tint.r, Tint.g, Tint.b, .4f);
+            emission = halo.emission;
+            emission.rateOverTime = 45f;
+            halo.Play();
 
             spray = Fx.Build(up, "chispas", Fx.Spark, 50);
             main = spray.main;
@@ -217,13 +228,13 @@ namespace Pirotecnia
             Fx.FadeOut(spray, Tint);
             Fx.Stretch(spray, 2f, .03f);
 
-            smoke = Fx.BuildSmoke(up, 30, 4f, .34f, .55f, .45f);
+            smoke = Fx.BuildSmoke(up, 40, 3.5f, .34f, .5f, .45f);
             main = smoke.main;
             var tinted = Color.Lerp(Tint, Color.white, .25f);
             tinted.a = .55f;
             main.startColor = tinted;
             emission = smoke.emission;
-            emission.rateOverTime = 7f;
+            emission.rateOverTime = 11f;
 
             core.Play();
             spray.Play();

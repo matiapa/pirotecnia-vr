@@ -386,6 +386,27 @@ namespace Pirotecnia.Tests
             Assert.Greater(cake.Shots, 3);
             Assert.Greater(candle.Shots, 3);
             Assert.IsTrue(cake.Held);
+
+            // La cañita en la mano se suelta sola y sale por su eje; el petardo explota en la mano.
+            var rocket = Spawn<Rocket>("Canita", new Vector3(8f, 1.2f, 0f), Quaternion.Euler(0f, 0f, -30f), true);
+            var petard = Spawn<Firecracker>("Petardo", new Vector3(12f, 1.2f, 0f), null, true);
+            var others = new[] { MakeHand(rocket.transform.position), MakeHand(petard.transform.position) };
+            yield return null;
+            manager.SelectEnter((IXRSelectInteractor)others[0], (IXRSelectInteractable)rocket.GetComponent<XRGrabInteractable>());
+            manager.SelectEnter((IXRSelectInteractor)others[1], (IXRSelectInteractable)petard.GetComponent<XRGrabInteractable>());
+            yield return Wait(.2f);
+            rocket.fuse.seconds = .2f;
+            petard.fuse.seconds = .2f;
+            rocket.Light();
+            petard.Light();
+            yield return Wait(.3f);
+            Assert.IsTrue(rocket.Launched);
+            Assert.IsFalse(rocket.Held);
+            var from = rocket.transform.position;
+            yield return Wait(.6f);
+            var path = rocket.transform.position - from;
+            Assert.Less(Vector3.Angle(path, new Vector3(.5f, .866f, 0f)), 15f, "sale por el eje con el que se la tenía");
+            Assert.IsTrue(Spent(petard));
         }
 
         TestHand MakeHand(Vector3 pos)

@@ -97,7 +97,7 @@ namespace Pirotecnia
             main.startSpeed = new ParticleSystem.MinMaxCurve(speed * .55f, speed);
             main.startColor = new ParticleSystem.MinMaxGradient(color, tip);
             var emission = spray.emission;
-            emission.rateOverTime = Mathf.Lerp(90f, 230f, grow) * Mathf.Lerp(.3f, 1f, fade);
+            emission.rateOverTime = Mathf.Lerp(110f, 250f, grow) * Mathf.Lerp(.3f, 1f, fade);
             main = core.main;
             main.startSpeed = new ParticleSystem.MinMaxCurve(speed * .08f, speed * .3f);
             main.startColor = new ParticleSystem.MinMaxGradient(Color.Lerp(color, Color.white, .5f), color);
@@ -116,7 +116,7 @@ namespace Pirotecnia
             float fade = Mathf.Clamp01((seconds - age) / 1.5f);
             var up = transform.up;
             var from = Mouth;
-            crackleIn += dt * 45f * fade;
+            crackleIn += dt * 130f * fade;
             var e = new ParticleSystem.EmitParams();
             while (crackleIn >= 1f)
             {
@@ -125,11 +125,11 @@ namespace Pirotecnia
                 e.position = at;
                 e.velocity = Vector3.zero;
                 e.startColor = Color.Lerp(White, Color.white, Random.value);
-                e.startSize = Random.Range(.05f, .11f);
-                e.startLifetime = Random.Range(.04f, .09f);
+                e.startSize = Random.Range(.08f, .17f);
+                e.startLifetime = Random.Range(.05f, .11f);
                 crackle.Emit(e, 1);
                 // La crucecita de chispas de cada chasquido.
-                e.startSize = .012f;
+                e.startSize = .02f;
                 e.startLifetime = .12f;
                 for (int i = 0; i < 2; i++)
                 {
@@ -166,12 +166,12 @@ namespace Pirotecnia
             spray = Fx.Build(nozzle, "chorro", Fx.Spark, MaxSpray);
             var main = spray.main;
             main.startLifetime = new ParticleSystem.MinMaxCurve(.6f, 1.15f);
-            main.startSize = new ParticleSystem.MinMaxCurve(.012f, .026f);
+            main.startSize = new ParticleSystem.MinMaxCurve(.018f, .036f);
             main.gravityModifier = 1f;
             Fx.Cone(spray, 9f, .012f);
             Fx.FadeOut(spray, new Color(1f, .6f, .35f), .65f);
             // La estela larga es lo que hace ver denso con pocas partículas.
-            Fx.Stretch(spray, 2f, .045f);
+            Fx.Stretch(spray, 2f, .075f);
 
             core = Fx.Build(nozzle, "corazon", Fx.Spark, MaxCore);
             main = core.main;
@@ -183,7 +183,7 @@ namespace Pirotecnia
             emission.rateOverTime = 90f;
 
             crackle = Fx.Build(nozzle, "chasquidos", Fx.Spark, MaxCrackle);
-            Fx.Stretch(crackle, 1.5f, .04f);
+            // Sin estirar: los fogonazos están quietos y estirados por velocidad no se verían.
 
             smoke = Fx.BuildSmoke(nozzle, 24, 5f, 1.1f, .22f, .9f);
             main = smoke.main;
