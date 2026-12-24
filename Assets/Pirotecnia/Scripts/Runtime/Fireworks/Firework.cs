@@ -70,6 +70,12 @@ namespace Pirotecnia
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
         }
 
+        /// <summary>Prende el artefacto como lo haría una llama. Lo que no tiene mecha no hace nada.</summary>
+        public virtual void Light()
+        {
+            if (fuse != null) fuse.Light();
+        }
+
         protected virtual void Awake() => live.Add(this);
 
         protected virtual void Start()
