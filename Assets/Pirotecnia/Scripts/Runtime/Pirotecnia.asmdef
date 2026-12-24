@@ -1,0 +1,6 @@
+{
+    "name": "Pirotecnia",
+    "rootNamespace": "Pirotecnia",
+    "references": ["Pirotecnia.Core"],
+    "autoReferenced": true
+}

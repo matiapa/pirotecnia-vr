@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0c848e298947a4b1399ed3bb99fee7c3, type: 3}
+  m_Name: ColaDeCaballo
+  m_EditorClassIdentifier: Pirotecnia::Pirotecnia.EffectDef
+  pattern: 11
+  colorA: {r: 1, g: 0.72, b: 0.25, a: 1}
+  colorB: {r: 1, g: 0.4, b: 0.04, a: 1}
+  colorChange01: 0.7
+  stars: 48
+  speed: 36
+  drag: 1.5
+  gravityScale: 1.3
+  life: 4.2
+  trailSeconds: 2.2
+  starSize: 0.65
+  splitTime: 0
+  strobeHz: 0
+  crackle01: 0
+  flashColor: {r: 1, g: 0.62, b: 0.14, a: 1}
+  flashPower: 2
+  burstSound: 2
+  soundPower: 0.7
+  rising: {fileID: 0}
+  palette: []

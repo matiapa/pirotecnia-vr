@@ -1,0 +1,7 @@
+{
+    "name": "Pirotecnia.Editor",
+    "rootNamespace": "Pirotecnia.EditorTools",
+    "references": ["Pirotecnia.Core", "Pirotecnia"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": true
+}

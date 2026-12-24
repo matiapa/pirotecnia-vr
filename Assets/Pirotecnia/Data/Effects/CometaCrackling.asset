@@ -1,0 +1,166 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-9102360496302770733
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0c848e298947a4b1399ed3bb99fee7c3, type: 3}
+  m_Name: Azul
+  m_EditorClassIdentifier: Pirotecnia::Pirotecnia.EffectDef
+  pattern: 9
+  colorA: {r: 0.13, g: 0.3, b: 1, a: 1}
+  colorB: {r: 1, g: 0.7, b: 0.3, a: 1}
+  colorChange01: 2
+  stars: 1
+  speed: 35.137157
+  drag: 0.5
+  gravityScale: 1
+  life: 2.2
+  trailSeconds: 1.1
+  starSize: 1.4
+  splitTime: 0
+  strobeHz: 0
+  crackle01: 1
+  flashColor: {r: 0.217, g: 0.37, b: 1, a: 1}
+  flashPower: 1.2
+  burstSound: 6
+  soundPower: 0.5
+  rising: {fileID: 0}
+  palette: []
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0c848e298947a4b1399ed3bb99fee7c3, type: 3}
+  m_Name: CometaCrackling
+  m_EditorClassIdentifier: Pirotecnia::Pirotecnia.EffectDef
+  pattern: 9
+  colorA: {r: 1, g: 0.09, b: 0.05, a: 1}
+  colorB: {r: 1, g: 0.7, b: 0.3, a: 1}
+  colorChange01: 2
+  stars: 1
+  speed: 35.137157
+  drag: 0.5
+  gravityScale: 1
+  life: 2.2
+  trailSeconds: 1.1
+  starSize: 1.4
+  splitTime: 0
+  strobeHz: 0
+  crackle01: 1
+  flashColor: {r: 1, g: 0.18100001, b: 0.145, a: 1}
+  flashPower: 1.2
+  burstSound: 6
+  soundPower: 0.5
+  rising: {fileID: 0}
+  palette:
+  - {fileID: 4295330395623724037}
+  - {fileID: 7803882257804789542}
+  - {fileID: -9102360496302770733}
+  - {fileID: 8852444094473491582}
+--- !u!114 &4295330395623724037
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0c848e298947a4b1399ed3bb99fee7c3, type: 3}
+  m_Name: Rojo
+  m_EditorClassIdentifier: Pirotecnia::Pirotecnia.EffectDef
+  pattern: 9
+  colorA: {r: 1, g: 0.09, b: 0.05, a: 1}
+  colorB: {r: 1, g: 0.7, b: 0.3, a: 1}
+  colorChange01: 2
+  stars: 1
+  speed: 35.137157
+  drag: 0.5
+  gravityScale: 1
+  life: 2.2
+  trailSeconds: 1.1
+  starSize: 1.4
+  splitTime: 0
+  strobeHz: 0
+  crackle01: 1
+  flashColor: {r: 1, g: 0.18100001, b: 0.145, a: 1}
+  flashPower: 1.2
+  burstSound: 6
+  soundPower: 0.5
+  rising: {fileID: 0}
+  palette: []
+--- !u!114 &7803882257804789542
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0c848e298947a4b1399ed3bb99fee7c3, type: 3}
+  m_Name: Verde
+  m_EditorClassIdentifier: Pirotecnia::Pirotecnia.EffectDef
+  pattern: 9
+  colorA: {r: 0.1, g: 1, b: 0.2, a: 1}
+  colorB: {r: 1, g: 0.7, b: 0.3, a: 1}
+  colorChange01: 2
+  stars: 1
+  speed: 35.137157
+  drag: 0.5
+  gravityScale: 1
+  life: 2.2
+  trailSeconds: 1.1
+  starSize: 1.4
+  splitTime: 0
+  strobeHz: 0
+  crackle01: 1
+  flashColor: {r: 0.19, g: 1, b: 0.28, a: 1}
+  flashPower: 1.2
+  burstSound: 6
+  soundPower: 0.5
+  rising: {fileID: 0}
+  palette: []
+--- !u!114 &8852444094473491582
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0c848e298947a4b1399ed3bb99fee7c3, type: 3}
+  m_Name: Violeta
+  m_EditorClassIdentifier: Pirotecnia::Pirotecnia.EffectDef
+  pattern: 9
+  colorA: {r: 0.68, g: 0.12, b: 1, a: 1}
+  colorB: {r: 1, g: 0.7, b: 0.3, a: 1}
+  colorChange01: 2
+  stars: 1
+  speed: 35.137157
+  drag: 0.5
+  gravityScale: 1
+  life: 2.2
+  trailSeconds: 1.1
+  starSize: 1.4
+  splitTime: 0
+  strobeHz: 0
+  crackle01: 1
+  flashColor: {r: 0.712, g: 0.208, b: 1, a: 1}
+  flashPower: 1.2
+  burstSound: 6
+  soundPower: 0.5
+  rising: {fileID: 0}
+  palette: []

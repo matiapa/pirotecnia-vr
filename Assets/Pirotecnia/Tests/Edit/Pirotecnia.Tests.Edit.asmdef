@@ -4,7 +4,9 @@
     "references": [
         "Pirotecnia.Core",
         "UnityEngine.TestRunner",
-        "UnityEditor.TestRunner"
+        "UnityEditor.TestRunner",
+        "Pirotecnia",
+        "Pirotecnia.Editor"
     ],
     "includePlatforms": [
         "Editor"

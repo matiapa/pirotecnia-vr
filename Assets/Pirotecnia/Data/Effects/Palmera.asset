@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0c848e298947a4b1399ed3bb99fee7c3, type: 3}
+  m_Name: Palmera
+  m_EditorClassIdentifier: Pirotecnia::Pirotecnia.EffectDef
+  pattern: 3
+  colorA: {r: 1, g: 0.62, b: 0.14, a: 1}
+  colorB: {r: 0.1, g: 1, b: 0.2, a: 1}
+  colorChange01: 0.68
+  stars: 112
+  speed: 42.89352
+  drag: 1.9
+  gravityScale: 0.75
+  life: 3
+  trailSeconds: 1.5
+  starSize: 1.05
+  splitTime: 0
+  strobeHz: 0
+  crackle01: 0
+  flashColor: {r: 1, g: 0.677, b: 0.269, a: 1}
+  flashPower: 3
+  burstSound: 1
+  soundPower: 1
+  rising: {fileID: 168666272448032705, guid: aab9fb72214bd43a5aa7f918d1a1b65d, type: 2}
+  palette: []
