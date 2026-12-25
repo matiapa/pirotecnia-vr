@@ -73,3 +73,10 @@
 - Mortero siempre; torta el primero y hasta 4 a la vez; candela 1 de 3 y bajito; pueblo 1 de 4 y hasta 2.
 - Decisión: el silbido no se retrasa por distancia (arranca con el tiro y se corta cuando se ve abrir).
 - `edit SoundTests` 9/9, `play WhistleTests` 7/7.
+
+### Menú de intensidad
+- `ExplosiveMenu` + `SceneBuilder.Menu`: cartel de malla y letras de puntos, botones `XRSimpleInteractable` (capa UI,
+  sin choques físicos) con `XRPokeFilter`. Sin EventSystem. Gatillo apuntando, agarre o toque.
+- Toque < 0,5 s abre y cierra; 2 s sigue reponiendo. Glifo `+` nuevo.
+- `play MenuTests` 3/3 (incluye rayo + gatillo con control simulado y recarga de escena). Captura
+  `captures/juego-menu.png` revisada: se lee bien.

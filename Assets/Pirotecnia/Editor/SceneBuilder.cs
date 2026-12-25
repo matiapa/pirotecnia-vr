@@ -8,6 +8,8 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.XR.Interaction.Toolkit;
+using UnityEngine.XR.Interaction.Toolkit.Filtering;
+using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Turning;
 using UnityEngine.XR.Interaction.Toolkit.Samples.StarterAssets;
 
@@ -303,6 +305,92 @@ namespace Pirotecnia.EditorTools
             ambience.townFireworks = town;
 
             Notice(root, street).clock = clock;
+            Menu(root, street);
+        }
+
+        /// <summary>Un cartel hecho de cuadros y letras de puntos, como el de inicio.</summary>
+        static GameObject Sign(Transform parent, string name, Material material, System.Action<MeshKit> draw)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var kit = new MeshKit();
+            draw(kit);
+            go.AddComponent<MeshFilter>().sharedMesh = kit.Save($"{StreetBuilder.MeshesFolder}/{name.Replace(' ', '_')}.asset");
+            var renderer = go.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            return go;
+        }
+
+        /// <summary>Rectángulo de frente, centrado en (x, y).</summary>
+        static void Plate(MeshKit kit, float x, float y, float width, float height, float z, Color color) => kit.Quad(
+            V(x - width * .5f, y - height * .5f, z), V(x - width * .5f, y + height * .5f, z),
+            V(x + width * .5f, y + height * .5f, z), V(x + width * .5f, y - height * .5f, z), color);
+
+        static void Menu(Transform root, StreetBuilder.Result street)
+        {
+            var menu = new GameObject("menu de intensidad").AddComponent<ExplosiveMenu>();
+            menu.transform.SetParent(root, false);
+            var panel = new GameObject("panel").transform;
+            panel.SetParent(menu.transform, false);
+            panel.position = StreetBuilder.PlayerSpot + V(0f, 1.5f, 1.2f);
+            menu.panel = panel.gameObject;
+
+            var white = C(0xf4f0e4, .9f);
+            var buttons = new[] { (name: "menos", at: new Vector2(-.34f, -.02f), size: new Vector2(.15f, .15f)),
+                (name: "mas", at: new Vector2(.34f, -.02f), size: new Vector2(.15f, .15f)),
+                (name: "cerrar", at: new Vector2(0f, -.21f), size: new Vector2(.32f, .09f)) };
+            Sign(panel, "menu fondo", street.glow, kit =>
+            {
+                Plate(kit, 0f, 0f, .94f, .58f, .012f, C(0xe8b23a, .8f));
+                Plate(kit, 0f, 0f, .91f, .55f, .006f, C(0x12141f));
+                kit.Text("INTENSIDAD DE LOS EXPLOSIVOS", V(0f, .22f, 0f), Vector3.right, Vector3.up, .0048f, C(0xffc23a));
+                foreach (var b in buttons) Plate(kit, b.at.x, b.at.y, b.size.x, b.size.y, .003f, C(0x3a4670, .9f));
+                kit.Text("-", V(-.34f, -.02f, 0f), Vector3.right, Vector3.up, .018f, white);
+                kit.Text("+", V(.34f, -.02f, 0f), Vector3.right, Vector3.up, .018f, white);
+                kit.Text("CERRAR", V(0f, -.21f, 0f), Vector3.right, Vector3.up, .0065f, white);
+            });
+
+            menu.levels = new GameObject[Core.ExplosiveIntensity.Levels];
+            for (int i = 0; i < menu.levels.Length; i++)
+            {
+                int level = i;
+                menu.levels[i] = Sign(panel, "menu nivel " + i, street.glow, kit =>
+                {
+                    kit.Text(Core.ExplosiveIntensity.Name(level), V(0f, .12f, 0f), Vector3.right, Vector3.up, .0085f, white);
+                    // La barra de cinco escalones.
+                    for (int s = 0; s < Core.ExplosiveIntensity.Levels; s++)
+                    {
+                        float height = .045f + s * .022f;
+                        Plate(kit, -.18f + s * .09f, -.09f + height * .5f, .07f, height, 0f,
+                            s <= level ? C(s < 2 ? 0x7fe08a : s < 4 ? 0xffc23a : 0xff5a3a, .9f) : C(0x2a2d3c));
+                    }
+                });
+                menu.levels[i].SetActive(i == Core.ExplosiveIntensity.Default);
+            }
+
+            var parts = new XRSimpleInteractable[buttons.Length];
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                var go = new GameObject("boton " + buttons[i].name) { layer = LayerMask.NameToLayer("UI") };
+                go.transform.SetParent(panel, false);
+                go.transform.localPosition = V(buttons[i].at.x, buttons[i].at.y, 0f);
+                var box = go.AddComponent<BoxCollider>();
+                box.size = V(buttons[i].size.x, buttons[i].size.y, .02f);
+                // Se apunta y se toca, pero nada físico choca contra el menú.
+                box.excludeLayers = ~0;
+                parts[i] = go.AddComponent<XRSimpleInteractable>();
+                parts[i].colliders.Clear();
+                parts[i].colliders.Add(box);
+                var poke = go.AddComponent<XRPokeFilter>();
+                poke.pokeInteractable = parts[i];
+                poke.pokeCollider = box;
+            }
+            menu.less = parts[0];
+            menu.more = parts[1];
+            menu.close = parts[2];
+            panel.gameObject.SetActive(false);
         }
 
         static StartNotice Notice(Transform root, StreetBuilder.Result street)

@@ -516,6 +516,18 @@ namespace Pirotecnia.Tests
         }
 
         [UnityTest]
+        public IEnumerator ConElMenuAbiertoNingunUpdateAsigna()
+        {
+            Find<StartNotice>().Close();
+            Find<ExplosiveMenu>().Open();
+            yield return Seconds(2f);
+            CollectionAssert.Contains(OwnUpdates().Select(u => u.name).ToList(), "ExplosiveMenu.Update");
+            var found = new Dictionary<string, int>();
+            yield return Measure(300, found);
+            Assert.IsEmpty(found, List(found));
+        }
+
+        [UnityTest]
         public IEnumerator DuranteUnaTortaNingunUpdateAsigna()
         {
             Find<StartNotice>().Close();

@@ -97,6 +97,21 @@ namespace Pirotecnia.Tests
         }
 
         [UnityTest]
+        public IEnumerator Menu()
+        {
+            Look(0f, -5.6f, new Vector3(0f, Eye - .25f, 0f));
+            cam.transform.position = new Vector3(Object.FindAnyObjectByType<SupplyTable>().transform.position.x, Eye,
+                Object.FindAnyObjectByType<SupplyTable>().transform.position.z - .75f);
+            cam.transform.rotation = Quaternion.identity;
+            yield return null;
+            Object.FindAnyObjectByType<ExplosiveMenu>().Open();
+            cam.transform.rotation = Quaternion.Euler(8f, 0f, 0f);
+            cam.fieldOfView = 80f;
+            yield return Wait(.5f);
+            yield return Shot("menu");
+        }
+
+        [UnityTest]
         public IEnumerator Encendedor()
         {
             var fuse = One("Torta_Crackling").GetComponentInChildren<Fuse>();
