@@ -124,3 +124,26 @@ la calle antes de prenderlos). Sin visor: es una vista plana.
   comprimido son 67,7 MB: el resto son huecos del empaquetado incremental de Gradle. Mismas verificaciones que arriba
   (`aapt2`, firma debug, 6 shaders propios, sin errores de shaders, sin scripts faltantes, sin simulador). Reemplaza el
   tamaño anterior.
+
+## Ajuste visual (sobre ec6a767)
+Sin mecánicas nuevas; mirado en `captures/juego-*.png` (ampliadas donde hacía falta) y en la lámina.
+1. **Chispas cercanas** (`Star.shader`): por debajo de 40-60 m las chispas son puntos y trazos finos, casi blancos al
+   nacer, naranja y rojo oscuro al morir, con más brillo en lugar de más tamaño; las colas de los cometas tienen ancho
+   máximo en pantalla y núcleo claro. La lámina a 80 m queda igual
+   (155 bytes de 12,8 M difieren, máximo 10).
+2. **Humo:** nube tras cada estallido, una cada 10 tiros de torta y bruma baja en la calle a medianoche (hasta 6,
+   dentro de las 24). Las nubes reciben 8 veces más luz ambiente que las partículas. Cuenta para los topes y el recorte.
+3. **Mechas de las tortas:** salen al frente desde la esquina superior derecha, sin tapar el nombre, a 5 cm o más de
+   cualquier otra punta. Test: prender cada una no prende otra.
+4. **Llama:** de unos 3-4 cm, con base azul.
+
+Queda flojo: la parte baja de las colas de subida es tenue; las cabezas de las crossettes siguen siendo discos
+grandes de color; el humo se evaluó sólo en vista plana y en el visor puede pedir ajuste (multiplicador en
+`Smoke.shader`, opacidad en `SkyFx` y `TownFireworks`).
+
+### Suite y APK
+- `edit`: 63/63; `play`: 89, 80 ok, 0 fallan, 9 omitidos (`[Explicit]`).
+- APK desde cero (borrados `Builds/Pirotecnia.apk` y el `launcher-debug.apk` intermedio de Gradle en `Library/Bee`;
+  borrando sólo el primero quedaba en 106 MB por huecos): **67.853.038 bytes**, 0 errores, 0 advertencias. Verificado
+  con `aapt2` y `apksigner` (arm64-v8a, minSdk 32, categoría VR, firma de depuración, sin simulador). Reemplaza los
+  tamaños anteriores. No se probó en visor.
