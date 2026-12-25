@@ -28,3 +28,11 @@
 - Segunda corrida completa: 92, 83 ok, 0 fallan, 9 omitidos.
 - Es intermitente y anterior a estos cambios: corrido solo, falló 1 de 3 veces en la base (4a49431) y 1 de 3 con los
   cambios (más otra falla en una corrida suelta). El test no se tocó.
+
+### APK
+- `Builds/Pirotecnia.apk`, 67.812.442 bytes, 0 errores, 0 advertencias. Desde cero (borrados el APK y el
+  `launcher-debug.apk` intermedio). No se instaló ni se probó en el visor.
+
+## Dudas
+- En el visor hay que ver el mareo sin viñeta y si 90°/s se siente bien.
+- Con un objeto agarrado de lejos con el rayo, el stick sigue manipulando el objeto y no gira ni camina (como antes).
