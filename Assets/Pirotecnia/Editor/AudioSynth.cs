@@ -94,20 +94,17 @@ namespace Pirotecnia.EditorTools
                 case SoundId.Salute:
                 case SoundId.Crackle:
                 case SoundId.TubePop:
-                case SoundId.LighterClick:
-                case SoundId.DogBark: return 3;
+                case SoundId.LighterClick: return 3;
                 case SoundId.Whistle:
-                case SoundId.FirecrackerString:
-                case SoundId.CrowdCheer:
-                case SoundId.CrowdScare: return 2;
+                case SoundId.FirecrackerString: return 2;
                 default: return 1;
             }
         }
 
         static float[] Render(SoundId id, int variant)
         {
-            // La semilla salta un número donde estaba un sonido que se sacó: así los demás suenan igual que antes.
-            int seed = id < SoundId.CrowdMurmur ? (int)id : (int)id + 1;
+            // La semilla salta los números de los sonidos que se sacaron: así los demás suenan igual que antes.
+            int seed = id < SoundId.TownRumble ? (int)id : (int)id + 5;
             var r = new System.Random(1000 * seed + variant + 17);
             switch (id)
             {
@@ -126,10 +123,6 @@ namespace Pirotecnia.EditorTools
                 case SoundId.FirecrackerString: return FirecrackerString(r);
                 case SoundId.LighterClick: return LighterClick(r);
                 case SoundId.Crickets: return Crickets(r);
-                case SoundId.DogBark: return DogBark(r, variant);
-                case SoundId.CrowdMurmur: return CrowdMurmur(r);
-                case SoundId.CrowdCheer: return CrowdCheer(r);
-                case SoundId.CrowdScare: return CrowdScare(r);
                 case SoundId.TownRumble: return TownRumble(r);
                 case SoundId.EarRing: return EarRing();
                 case SoundId.MusicMuffled: return MusicMuffled(r);
@@ -562,156 +555,6 @@ namespace Pirotecnia.EditorTools
             var air = Normalize(Filter(Filter(Noise(r, Length), Kind.Low, 900f, .707f, true), Kind.High, 120f, .707f, true), .06f);
             Mix(x, air, 0f, 1f);
             return Seam(x, .5f);
-        }
-
-        /// <summary>Ladrido: pulsos de cuerdas vocales más aire, por los formantes de un hocico.</summary>
-        static float[] DogBark(System.Random r, int size)
-        {
-            var x = Buffer(1.3f);
-            float f0 = size == 0 ? 520f : size == 1 ? 340f : 210f;
-            float scale = size == 0 ? 1.3f : size == 1 ? 1f : .75f;
-            float t = .01f;
-            for (int bark = 0; bark < 3 - size % 3 + r.Next(0, 2); bark++)
-            {
-                float length = Range(r, .11f, .17f) / Mathf.Sqrt(scale);
-                var src = Buffer(length);
-                float phase = 0f;
-                for (int i = 0; i < src.Length; i++)
-                {
-                    float k = (float)i / src.Length;
-                    phase += f0 * (1f + .35f * Mathf.Sin(Mathf.PI * Mathf.Min(1f, k * 1.6f)) - .25f * k) / Rate;
-                    phase -= Mathf.Floor(phase);
-                    src[i] = (2f * phase - 1f) + White(r) * .7f;
-                }
-                var voice = Buffer(length);
-                Mix(voice, Filter((float[])src.Clone(), Kind.Band, 650f * scale, 4f), 0f, 1f);
-                Mix(voice, Filter((float[])src.Clone(), Kind.Band, 1250f * scale, 5f), 0f, .8f);
-                Mix(voice, Filter(src, Kind.Band, 2600f * scale, 4f), 0f, .35f);
-                Env(voice, .008f, length * .45f);
-                for (int i = 0, fade = Rate / 200; i < fade; i++) voice[voice.Length - 1 - i] *= (float)i / fade;
-                Mix(x, Drive(voice, 2.2f), t, Range(r, .7f, 1f));
-                t += length + Range(r, .08f, .2f);
-                if (t > 1f) break;
-            }
-            return Finish(x, .9f);
-        }
-
-        // ---------------------------------------------------------------- gente
-
-        // Formantes F1/F2 de a, e, i, o, u.
-        static readonly float[] F1 = { 750f, 480f, 310f, 500f, 340f };
-        static readonly float[] F2 = { 1300f, 1950f, 2250f, 900f, 750f };
-
-        /// <summary>
-        /// Una sílaba sin palabra: cuerdas vocales (diente de sierra con temblor) y aire por tres formantes
-        /// que se deslizan de una vocal a otra.
-        /// </summary>
-        static float[] Syllable(System.Random r, float seconds, float fromHz, float toHz, int fromVowel, int toVowel,
-            float tract, float breath)
-        {
-            var x = Buffer(seconds);
-            Biquad a = default, b = default, c = default;
-            float phase = 0f, vib = Range(r, 0f, Tau), vibRate = Tau * Range(r, 4.5f, 6.5f) / Rate, jitter = 0f, last = 0f;
-            for (int i = 0; i < x.Length; i++)
-            {
-                float k = (float)i / x.Length;
-                if ((i & 63) == 0)
-                {
-                    a.Set(Kind.Band, Mathf.Lerp(F1[fromVowel], F1[toVowel], k) * tract, 6f);
-                    b.Set(Kind.Band, Mathf.Lerp(F2[fromVowel], F2[toVowel], k) * tract, 9f);
-                    c.Set(Kind.Band, 2800f * tract, 8f);
-                    jitter = Range(r, -.015f, .015f);
-                }
-                vib += vibRate;
-                phase += Mathf.Lerp(fromHz, toHz, k) * (1f + .012f * Mathf.Sin(vib) + jitter) / Rate;
-                phase -= Mathf.Floor(phase);
-                float saw = 2f * phase - 1f;
-                float src = saw - .6f * last + White(r) * breath;   // un poco de agudos de vuelta
-                last = saw;
-                float env = Mathf.Min(1f, Mathf.Min(k * seconds / .035f, (1f - k) * seconds / .08f));
-                x[i] = env * (a.Next(src) + .65f * b.Next(src) + .25f * c.Next(src));
-            }
-            return x;
-        }
-
-        /// <summary>Charla de sobremesa en la vereda: nueve voces que hablan y hacen pausas, sin decir nada.</summary>
-        static float[] CrowdMurmur(System.Random r)
-        {
-            const float Length = 10f;
-            var x = Buffer(Length);
-            for (int v = 0; v < 9; v++)
-            {
-                bool high = v % 2 == 0;
-                float f0 = high ? Range(r, 190f, 260f) : Range(r, 100f, 145f);
-                float tract = high ? 1.14f : .96f, level = Range(r, .35f, 1f);
-                for (float t = Range(r, 0f, 2f); t < Length;)
-                {
-                    int phrase = r.Next(3, 10);
-                    int vowel = r.Next(5);
-                    for (int s = 0; s < phrase; s++)
-                    {
-                        float length = Range(r, .1f, .26f);
-                        int next = r.Next(5);
-                        float hz = f0 * Range(r, .88f, 1.18f) * (1f - .012f * s);
-                        Mix(x, Syllable(r, length, hz, hz * Range(r, .9f, 1.1f), vowel, next, tract, .25f), t, level * Range(r, .6f, 1f), true);
-                        vowel = next;
-                        t += length * Range(r, .85f, 1.05f);
-                    }
-                    t += Range(r, .5f, 2.2f);
-                }
-            }
-            Filter(x, Kind.Low, 2600f, .707f, true);
-            return Seam(x, .6f);
-        }
-
-        /// <summary>"¡Eeeh!": voces largas que suben, con aplausos.</summary>
-        static float[] CrowdCheer(System.Random r)
-        {
-            var x = Buffer(3.4f);
-            for (int v = 0; v < 11; v++)
-            {
-                bool high = v % 5 < 3;
-                float f0 = high ? Range(r, 330f, 520f) : Range(r, 170f, 260f);
-                int vowel = v % 3 == 0 ? 0 : v % 3 == 1 ? 1 : 3;
-                float t = Range(r, 0f, .35f), length = Range(r, .7f, 1.5f);
-                Mix(x, Syllable(r, length, f0 * .82f, f0 * Range(r, 1.05f, 1.25f), vowel, 0, high ? 1.15f : 1f, .5f), t, Range(r, .5f, 1f));
-                if (r.NextDouble() < .7)
-                    Mix(x, Syllable(r, Range(r, .4f, 1f), f0 * 1.15f, f0 * .8f, 0, r.Next(5), high ? 1.15f : 1f, .5f),
-                        t + length + Range(r, .02f, .25f), Range(r, .4f, .8f));
-            }
-            Normalize(x, 1f);
-            for (int p = 0; p < 6; p++)
-            {
-                var clap = Snap(r, Range(r, .004f, .008f), Range(r, 900f, 2200f), 1.2f);
-                float period = Range(r, .18f, .28f);
-                for (float t = Range(r, .1f, .6f); t < 3f; t += period * Range(r, .92f, 1.08f))
-                    Mix(x, clap, t, .16f * Range(r, .6f, 1f));
-            }
-            return Finish(Drive(x, 1.4f), .9f);
-        }
-
-        /// <summary>Susto y risa: todos gritan "¡ah!" a la vez, la voz se les cae, y alguno se ríe.</summary>
-        static float[] CrowdScare(System.Random r)
-        {
-            var x = Buffer(2.6f);
-            for (int v = 0; v < 8; v++)
-            {
-                bool high = v % 2 == 0;
-                float f0 = high ? Range(r, 450f, 700f) : Range(r, 220f, 330f);
-                int vowel = v % 3 == 0 ? 2 : 0;
-                Mix(x, Syllable(r, Range(r, .3f, .75f), f0 * 1.15f, f0 * .65f, vowel, v % 4 == 0 ? 4 : 0, high ? 1.18f : 1f, .7f),
-                    Range(r, 0f, .12f), Range(r, .6f, 1f));
-            }
-            for (int v = 0; v < 4; v++)
-            {
-                bool high = v % 2 == 0;
-                float f0 = high ? Range(r, 300f, 400f) : Range(r, 150f, 210f);
-                float t = Range(r, .7f, 1.2f), beat = Range(r, .14f, .2f);
-                for (int s = 0; s < r.Next(4, 8) && t < 2.4f; s++, t += beat)
-                    Mix(x, Syllable(r, beat * .65f, f0 * (1.15f - .05f * s), f0 * (1f - .05f * s), 0, 0, high ? 1.15f : 1f, 1.4f),
-                        t, .55f * (1f - s * .08f));
-            }
-            return Finish(Drive(x, 1.3f), .9f);
         }
 
         // ---------------------------------------------------------------- ambiente

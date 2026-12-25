@@ -278,7 +278,6 @@ namespace Pirotecnia.EditorTools
             var twinkle = Add<Twinkle>("guirnaldas");
             twinkle.strings = street.twinkle;
 
-            var crowd = Spot(systems, "familia", StreetBuilder.FamilyTable + V(0f, 1.4f, 0f));
             var face = Spot(root, "reloj", StreetBuilder.ClockSpot);
             face.gameObject.AddComponent<MeshFilter>();
             var renderer = face.gameObject.AddComponent<MeshRenderer>();
@@ -286,7 +285,6 @@ namespace Pirotecnia.EditorTools
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;
             var clock = face.gameObject.AddComponent<NochebuenaClock>();
-            clock.crowd = crowd;
             clock.digitHeight = .42f;
 
             var town = Add<TownFireworks>("pueblo");
@@ -301,7 +299,6 @@ namespace Pirotecnia.EditorTools
                 Spot(systems, "grillos 3", V(14f, .1f, -7f))
             };
             ambience.music = Spot(systems, "cumbia", V(10.5f, 1.6f, -9.5f));
-            ambience.crowd = crowd;
             ambience.town = Spot(systems, "pueblo lejos", V(0f, 10f, 60f));
             ambience.townFireworks = town;
 

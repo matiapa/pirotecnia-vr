@@ -2,10 +2,10 @@ using UnityEngine;
 
 namespace Pirotecnia
 {
-    /// <summary>Ladra con los estallidos; si son muy cerca corre a esconderse bajo el auto y después vuelve.</summary>
+    /// <summary>Con los estallidos cercanos corre a esconderse bajo el auto y después vuelve. No ladra.</summary>
     public sealed class Dog : MonoBehaviour
     {
-        const float HearRadius = 40f, HideRadius = 10f, RunSpeed = 4f, WalkSpeed = 1f;
+        const float HideRadius = 10f, RunSpeed = 4f, WalkSpeed = 1f;
 
         /// <summary>En orden: cuerpo, cabeza, cola, pata delantera izquierda y derecha, trasera izquierda y derecha.</summary>
         public Transform[] bones;
@@ -15,7 +15,7 @@ namespace Pirotecnia
         public bool Hidden { get; private set; }
 
         Vector3 home, bodyBind;
-        float homeYaw, yaw, barkUntil, nextBark, hideUntil, walk, crouch, speed;
+        float homeYaw, yaw, hideUntil, walk, crouch, speed;
         int leg = -1;
         bool ready;
 
@@ -42,8 +42,6 @@ namespace Pirotecnia
         void Blasted(BlastInfo b)
         {
             float d = Vector3.Distance(transform.position, b.pos);
-            if (d >= HearRadius) return;
-            barkUntil = Time.time + 4f;
             if (d >= HideRadius || route == null || route.Length == 0) return;
             hideUntil = Time.time + 12f;
             if (!Hidden)
@@ -95,24 +93,17 @@ namespace Pirotecnia
 
             bool under = Hidden && leg >= route.Length;
             crouch = Mathf.MoveTowards(crouch, under ? 1f : 0f, dt * 3f);
-            bool barking = now < barkUntil;
-            if (barking && now >= nextBark && SoundField.Instance != null)
-            {
-                nextBark = now + Random.Range(.9f, 1.8f);
-                SoundField.Instance.Play(SoundId.DogBark, transform.position + Vector3.up * .4f, under ? .5f : 1f);
-            }
-            Animate(now, dt, barking);
+            Animate(now, dt);
         }
 
-        void Animate(float now, float dt, bool barking)
+        void Animate(float now, float dt)
         {
             walk = speed > 0f ? walk + speed * dt * 9f : 0f;
             float a = Mathf.Sin(walk) * (speed > 2f ? 40f : 24f);
             bones[0].localPosition = bodyBind + Vector3.down * (crouch * .19f) + Vector3.up * (Mathf.Sin(now * 3f) * .004f);
-            float yap = barking ? Mathf.Max(0f, Mathf.Sin(now * 14f)) : 0f;
-            bones[1].localRotation = Quaternion.Euler(-yap * 22f + crouch * 14f + Mathf.Sin(now * .7f) * 4f,
+            bones[1].localRotation = Quaternion.Euler(crouch * 14f + Mathf.Sin(now * .7f) * 4f,
                 speed > 0f ? 0f : Mathf.Sin(now * .5f) * 18f, 0f);
-            bones[2].localRotation = Quaternion.Euler(crouch * -60f, Mathf.Sin(now * (barking ? 11f : 4f)) * (crouch > .5f ? 3f : 24f), 0f);
+            bones[2].localRotation = Quaternion.Euler(crouch * -60f, Mathf.Sin(now * 4f) * (crouch > .5f ? 3f : 24f), 0f);
             for (int i = 0; i < 4; i++)
             {
                 float swing = (i == 0 || i == 3) ? a : -a;

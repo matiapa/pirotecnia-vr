@@ -3,7 +3,7 @@ namespace Pirotecnia
     public enum SoundId
     {
         MortarThump, ShellBoom, SmallBoom, Salute, Crackle, Whistle, TubePop, FuseHiss, SparklerFizz, FlareBurn, FountainRoar,
-        Firecracker, FirecrackerString, LighterClick, Crickets, DogBark, CrowdMurmur, CrowdCheer, CrowdScare,
+        Firecracker, FirecrackerString, LighterClick, Crickets,
         TownRumble, EarRing, MusicMuffled
     }
 }

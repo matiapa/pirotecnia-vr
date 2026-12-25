@@ -14,8 +14,6 @@ namespace Pirotecnia
         public float secondsToMidnight = 180f;
         /// <summary>Arranca solo; si no, hay que llamar Begin (lo hace el cartel de inicio).</summary>
         public bool waitForStart = true;
-        /// <summary>Dónde festeja la gente.</summary>
-        public Transform crowd;
         /// <summary>Alto de un dígito, en metros.</summary>
         public float digitHeight = .34f;
         public Color lit = new Color(1f, .12f, .05f), dim = new Color(.05f, .008f, .006f);
@@ -63,12 +61,6 @@ namespace Pirotecnia
                 if (!struck && Remaining <= 0f)
                 {
                     struck = true;
-                    if (SoundField.Instance != null)
-                    {
-                        var at = crowd != null ? crowd.position : transform.position;
-                        SoundField.Instance.Play(SoundId.CrowdCheer, at, 1.6f, .03f);
-                        SoundField.Instance.Play(SoundId.CrowdCheer, at + new Vector3(14f, 0f, 16f), 1.2f, .1f);
-                    }
                     Midnight?.Invoke();
                 }
             }

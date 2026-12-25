@@ -56,10 +56,6 @@ namespace Pirotecnia
             new Profile(.95f, 10f, 7f, true),    // FirecrackerString
             new Profile(.6f, 1.5f, 6f),          // LighterClick
             new Profile(.3f, 8f, .3f),           // Crickets
-            new Profile(.7f, 8f, 1.5f, true),    // DogBark
-            new Profile(.35f, 4f, .6f),          // CrowdMurmur
-            new Profile(.7f, 8f, 2.5f),          // CrowdCheer
-            new Profile(.75f, 8f, 3f),           // CrowdScare
             new Profile(.4f, 500f, .4f, false, true),  // TownRumble: rodea, no viene de un punto
             new Profile(.6f, 1f, 40f, false, true),    // EarRing: está en la cabeza
             new Profile(.4f, 6f, .5f),           // MusicMuffled

@@ -47,7 +47,6 @@ namespace Pirotecnia
         bool ready;
         NochebuenaClock clock;
 
-        static float lastScream = -10f;
 
         void Setup()
         {
@@ -140,17 +139,9 @@ namespace Pirotecnia
                     goal = new Vector3(to.x, 0f, to.y);
                     returning = false;
                     Set(Mood.Flee, 5f + Mathf.Repeat(phase * 1.7f, 3f));
-                    Scream();
                     return;
                 }
             Set(Mood.CoverEars, 2f);
-        }
-
-        void Scream()
-        {
-            if (Time.time - lastScream < 4f || SoundField.Instance == null) return;
-            lastScream = Time.time;
-            SoundField.Instance.Play(SoundId.CrowdScare, transform.position + Vector3.up * 1.5f, .8f);
         }
 
         static float DistanceToSegment(Vector2 p, Vector2 a, Vector2 b)

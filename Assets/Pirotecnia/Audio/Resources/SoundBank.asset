@@ -80,26 +80,10 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 3f9ed11d5266a4c48b44ed12965c07f8, type: 3}
   - id: 15
     clips:
-    - {fileID: 8300000, guid: 5c68048d7613d40008a1410722ada4d4, type: 3}
-    - {fileID: 8300000, guid: 665096d498e3743689b09d633445de00, type: 3}
-    - {fileID: 8300000, guid: c62508802dd8e4b8fbfcb0cd45f62be5, type: 3}
+    - {fileID: 8300000, guid: 80f89a095cacb42ce8cd2fb7fa81aeb4, type: 3}
   - id: 16
     clips:
-    - {fileID: 8300000, guid: 14880f35e9b424a7d832bce412ec7671, type: 3}
-  - id: 17
-    clips:
-    - {fileID: 8300000, guid: 9b1dab0840b084fbfa7c57203f1a639c, type: 3}
-    - {fileID: 8300000, guid: 82c7717c8c060472dba6f4994a916b52, type: 3}
-  - id: 18
-    clips:
-    - {fileID: 8300000, guid: 8271a5fc4c9ff4def8832d945490f6ba, type: 3}
-    - {fileID: 8300000, guid: 2efd8dea9952a4bdabd0de8b4a46965b, type: 3}
-  - id: 19
-    clips:
-    - {fileID: 8300000, guid: 80f89a095cacb42ce8cd2fb7fa81aeb4, type: 3}
-  - id: 20
-    clips:
     - {fileID: 8300000, guid: 5d657fd950fed4fc6ab44fc947f34bd7, type: 3}
-  - id: 21
+  - id: 17
     clips:
     - {fileID: 8300000, guid: d2f377eeed9f64b4da984ba049e55f9b, type: 3}

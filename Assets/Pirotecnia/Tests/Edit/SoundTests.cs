@@ -56,6 +56,23 @@ namespace Pirotecnia.Tests
         }
 
         [Test]
+        public void NoHayVocesNiLadridos()
+        {
+            var names = Enum.GetNames(typeof(SoundId));
+            foreach (var gone in new[] { "CrowdMurmur", "CrowdCheer", "CrowdScare", "DogBark" })
+            {
+                CollectionAssert.DoesNotContain(names, gone);
+                Assert.IsEmpty(Directory.GetFiles(AudioSynth.Folder, gone + "*"), gone);
+            }
+            foreach (var guid in AssetDatabase.FindAssets("t:EffectDef"))
+            {
+                var def = AssetDatabase.LoadAssetAtPath<EffectDef>(AssetDatabase.GUIDToAssetPath(guid));
+                CollectionAssert.Contains(new[] { SoundId.ShellBoom, SoundId.SmallBoom, SoundId.Salute, SoundId.Crackle,
+                    SoundId.TubePop }, def.burstSound, def.name);
+            }
+        }
+
+        [Test]
         public void LosEstallidosTienenVariantes()
         {
             foreach (var id in new[] { SoundId.MortarThump, SoundId.ShellBoom, SoundId.SmallBoom, SoundId.Salute, SoundId.Firecracker })
