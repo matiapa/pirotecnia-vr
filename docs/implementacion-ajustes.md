@@ -21,3 +21,10 @@
 
 ### Verde
 - `edit SceneTests`: 11/11. `play LocomotionTests`: 3/3.
+
+### Suite completa
+- `edit`: 68/68.
+- `play`, primera corrida: 92, 82 ok, 1 falla, 9 omitidos. Falla `TodaLaMesaPrendidaALaMedianoche` ("sin reponer").
+- Segunda corrida completa: 92, 83 ok, 0 fallan, 9 omitidos.
+- Es intermitente y anterior a estos cambios: corrido solo, falló 1 de 3 veces en la base (4a49431) y 1 de 3 con los
+  cambios (más otra falla en una corrida suelta). El test no se tocó.
