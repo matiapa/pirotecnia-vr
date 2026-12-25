@@ -81,7 +81,10 @@ tools/unity.sh edit                                                # tests de ed
 tools/unity.sh play                                                # tests de juego
 ```
 
-Desde el editor, los dos pasos del medio son **Pirotecnia > Regenerar prefabs y escena**. Ojo: regenerar pisa los cambios
+Compilar el APK hace que Unity toque solo algunos assets del template y de `ProjectSettings`: revisá `git status` y
+descartá esos cambios antes de commitear.
+
+Desde el editor, los pasos de prefabs y escena son **Pirotecnia > Regenerar prefabs y escena**. Ojo: regenerar pisa los cambios
 hechos a mano en la escena, los prefabs y los efectos y tortas que vienen de fábrica.
 
 ## Agregar una torta sin tocar código

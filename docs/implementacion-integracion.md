@@ -5,8 +5,10 @@
 - [x] QualityBoot + PerfGuard + URP Quest
 - [x] Cero basura
 - [x] Probar sin visor
-- [ ] ApkBuilder + APK verificado
-- [ ] README
+- [x] ApkBuilder + APK verificado
+- [x] README
+
+Estado: hecho. Sin visor conectado: nada de esto se probó corriendo en un Quest.
 
 ## Tests en rojo y en verde
 - `PerfTests` (edit, 6): se escribieron junto con `Core/PerfGovernor.cs`, no hubo corrida en rojo aparte. Verde: `tests: 6 ok: 6`.
@@ -47,5 +49,49 @@
 - `QualitySettings`: sólo el `customRenderPipeline` del nivel "Low" (el de Android) pasa a `Data/QuestURP.asset`.
 - `ProjectSettings`: identificador `com.pirotecnia.lamarque`; versión mínima 34 -> 32 (el 34 del template deja afuera
   Quest 2 con sistema anterior a Android 14; no hay nada que requiera 34).
+- `Editor/QuestManifest.cs` (después de generar el proyecto Gradle) saca del manifiesto lo que meten los paquetes y un
+  Quest 2/3 no tiene: `oculus.software.eye_tracking` obligatorio (por el foveado, al apuntar a Quest Pro), y lo de Android
+  XR (`android.*.xr.*` obligatorios, permisos de ojos y manos de Android). Estaban en `xrmanifest.androidlib`.
 - `OpenXRPackageSettings` (Android): se apaga "Android XR Support" (su manifiesto es para otros visores, y ya está
   prendido "Meta Quest Support"), se prende "Foveated Rendering" y la API de foveado pasa a SRP (la que usa URP).
+
+## Tortas nuevas sin código
+El diseño lo pedía y no estaba: la lista de tortas era fija en el código. Ahora un `CakeDef` duplicado en `Data/Cakes`
+genera su prefab y va en el piso, pasando el mortero (hasta 4), con **Pirotecnia > Regenerar prefabs y escena**.
+Caja y etiqueta son comunes (la de Perlas).
+
+## Errores encontrados y corregidos al integrar
+- `CalloutGazeController` del rig: un error por cartel apagado al mover la cabeza.
+- Recorte de resolución: `XRSettings.eyeTextureResolutionScale` no sirve con URP (lo pisa en cada cuadro). Va por
+  `renderScale` del perfil. Rojo: `Expected: 0.8 But was: 1.0`; verde: `tests: 1 ok: 1`.
+- Manifiesto con seguimiento de ojos obligatorio (ver arriba).
+
+## Suite completa
+- `tools/unity.sh edit` -> `tests: 63 ok: 63 fallan: 0 omitidos: 0`
+- `tools/unity.sh play` -> `tests: 64 ok: 60 fallan: 0 omitidos: 4` (las capturas `[Explicit]`)
+
+## APK: `Builds/Pirotecnia.apk` (71.423.115 bytes, 68 MiB)
+`tools/unity.sh run Pirotecnia.EditorTools.ApkBuilder.Build` -> `[apk] Succeeded; errores 0; advertencias 0`.
+
+Verificado con `aapt2`, `apksigner` y el log:
+- `com.pirotecnia.lamarque`, nombre "Pirotecnia", versión 1.0 (1), `minSdk 32`, `targetSdk 34`, sólo `arm64-v8a`.
+- `com.oculus.supportedDevices = quest|quest2|cambria|eureka|quest3s`; categoría `com.oculus.intent.category.VR`,
+  `android.hardware.vr.headtracking` obligatorio, `com.oculus.vr.focusaware`. Sin ojos ni Android XR obligatorios.
+- Firma `CN=Android Debug`, `debuggable` (development). Permisos: INTERNET, HAND_TRACKING de Oculus (opcional) y OpenXR.
+- Los 6 shaders propios compilados; 0 errores y 0 advertencias de shaders; sin scripts faltantes.
+- El sample del simulador no está (no figura su assembly en `ScriptingAssemblies.json`).
+
+Ojo: compilar deja cambios que no hay que commitear (perfiles URP del template, `DefaultVolumeProfile`, el global de URP,
+prefiltrado de `QuestURP`, `preloadedAssets`, ids reordenados en `OpenXRPackageSettings`). Se descartan con
+`git checkout -- Assets/DefaultVolumeProfile.asset Assets/Settings Assets/XR/Settings ProjectSettings Assets/Pirotecnia/Data/QuestURP.asset`
+(sólo si no hay cambios propios sin commitear ahí).
+
+## Revisión previa de fallas (lo que puede romperse en el visor)
+- Todo el camino de dispositivo (72 Hz, foveado, medición y recorte, estrellas x1,5) no se ejecutó nunca.
+- El recorte a resolución 0,9/0,8 reasigna los búferes de los ojos: puede notarse un tirón.
+- En Quest 3 las estrellas x1,5 suman carga; el cuidado de rendimiento no las baja (son de lo que tira el jugador).
+- El manifiesto se limpia por nombres: una versión nueva de los paquetes puede agregar otro requisito.
+- `GC.Alloc` se midió en el editor; en el editor `PerfGuard.Update` sale enseguida, así que su medición no está cubierta
+  (una línea de registro cada 5 s asigna, a propósito).
+- Las mechas bajas sobre la mesa obligan a inclinar el encendedor; puede resultar incómodo.
+- El modo sin visor se probó con teclas simuladas (gatillo, agarre, menú), no jugando con mouse en el editor.
