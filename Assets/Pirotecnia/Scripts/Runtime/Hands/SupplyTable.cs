@@ -15,6 +15,8 @@ namespace Pirotecnia
         public GameObject[] prefabs;
         public Transform[] slots;
         public float restockSeconds = 4f;
+        /// <summary>Se reinició todo: lo que no sale de la mesa vuelve a su lugar.</summary>
+        public event System.Action Restocked;
 
         struct Place
         {
@@ -132,6 +134,7 @@ namespace Pirotecnia
             System.Array.Clear(places, 0, places.Length);
             for (int i = 0; i < places.Length; i++)
                 if (Usable(i) && TryClear(i)) Spawn(i);
+            Restocked?.Invoke();
         }
     }
 }

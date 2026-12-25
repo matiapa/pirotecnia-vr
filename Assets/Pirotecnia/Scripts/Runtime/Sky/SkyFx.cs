@@ -19,6 +19,10 @@ namespace Pirotecnia
         public static SkyFx Instance;
 
         public Vector3 Wind = new Vector3(1.1f, 0f, .5f);
+        /// <summary>Dónde fue el último estallido (no los proyectiles que suben) y cuándo: la gente mira para ahí.</summary>
+        public Vector3 LastBurst { get; private set; }
+        public float LastBurstTime { get; private set; } = float.NegativeInfinity;
+        float playerBurstTime = float.NegativeInfinity;
         public Material starMaterial, smokeMaterial;
 
         struct Slot
@@ -143,7 +147,17 @@ namespace Pirotecnia
                 if (def.IsCarrier) FlashLights.Instance.Flash(pos, def.flashColor, def.flashPower, .35f);
                 else FlashLights.Instance.Flash(pos, def.flashColor, def.flashPower, Mathf.Min(def.life * .7f, 2.5f));
             }
-            if (!def.IsCarrier) Smoke(def, pos, seed, owner);
+            if (!def.IsCarrier)
+            {
+                // Lo del jugador manda: un fuego del pueblo no le roba la mirada a la gente.
+                if (owner == FireOwner.Player) playerBurstTime = Time.time;
+                if (owner == FireOwner.Player || Time.time - playerBurstTime > 3f)
+                {
+                    LastBurst = pos;
+                    LastBurstTime = Time.time;
+                }
+                Smoke(def, pos, seed, owner);
+            }
             return Handle(index);
         }
 

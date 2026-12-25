@@ -211,6 +211,13 @@ namespace Pirotecnia
             loops[i].fade = fade;
         }
 
+        /// <summary>Cambia la fuerza de un loop que ya está sonando.</summary>
+        public void SetPower(int handle, float power)
+        {
+            int i = Find(handle);
+            if (i >= 0) loops[i].power = power;
+        }
+
         /// <summary>Oído tapado después de un estruendo cerca. No afecta al zumbido.</summary>
         public void Muffle(float seconds)
         {
