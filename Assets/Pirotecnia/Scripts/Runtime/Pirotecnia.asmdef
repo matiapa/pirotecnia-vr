@@ -1,6 +1,6 @@
 {
     "name": "Pirotecnia",
     "rootNamespace": "Pirotecnia",
-    "references": ["Pirotecnia.Core", "Unity.XR.Interaction.Toolkit", "Unity.InputSystem", "Unity.XR.CoreUtils"],
+    "references": ["Pirotecnia.Core", "Unity.XR.Interaction.Toolkit", "Unity.InputSystem", "Unity.XR.CoreUtils", "Unity.XR.OpenXR", "Unity.XR.MetaOpenXR"],
     "autoReferenced": true
 }

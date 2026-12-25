@@ -45,7 +45,8 @@ namespace Pirotecnia
         /// <summary>Prendida y sin consumirse: su brasa contagia.</summary>
         internal bool Burning => Lit && !done;
 
-        internal Vector3 TipPosition => tip != null ? tip.position : transform.position;
+        /// <summary>Dónde está la punta ahora: ahí hay que acercar la llama.</summary>
+        public Vector3 TipPosition => tip != null ? tip.position : transform.position;
 
         internal static void ResetLights() => litLights = 0;
 

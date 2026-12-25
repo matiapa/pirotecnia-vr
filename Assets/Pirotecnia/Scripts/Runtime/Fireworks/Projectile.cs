@@ -33,12 +33,16 @@ namespace Pirotecnia
         static Projectile driver;
         static int seeds;
 
+        /// <summary>Tiros del jugador que no entraron (no tiene que pasar nunca).</summary>
+        public static int RejectedPlayer { get; private set; }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void OnLoad()
         {
             Array.Clear(flights, 0, Max);
             Exploded = null;
             driver = null;
+            RejectedPlayer = 0;
         }
 
         public static int InFlight
@@ -69,7 +73,11 @@ namespace Pirotecnia
             if (def == null) return;
             EnsureDriver();
             int i = Free(owner);
-            if (i < 0) return;
+            if (i < 0)
+            {
+                if (owner == FireOwner.Player) RejectedPlayer++;
+                return;
+            }
             if (tail == null) tail = def.rising;
             flights[i] = new Flight
             {

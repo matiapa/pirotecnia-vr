@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -14,6 +15,40 @@ namespace Pirotecnia
         static ParticleSystem flashes, sparks, smoke, paper;
         static Material sparkMaterial, smokeMaterial, paperMaterial;
         static Mesh paperMesh;
+
+        static readonly List<(ParticleSystem system, int max)> smokes = new List<(ParticleSystem, int)>(32);
+        static float smokeScale = 1f;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void OnLoad()
+        {
+            smokes.Clear();
+            smokeScale = 1f;
+        }
+
+        /// <summary>Fracción del humo de los artefactos; la baja el cuidado de rendimiento.</summary>
+        public static float SmokeScale
+        {
+            get => smokeScale;
+            set
+            {
+                smokeScale = value;
+                for (int i = smokes.Count - 1; i >= 0; i--)
+                {
+                    if (smokes[i].system == null) smokes.RemoveAt(i);
+                    else Limit(smokes[i].system, smokes[i].max);
+                }
+            }
+        }
+
+        static void Limit(ParticleSystem system, int max)
+        {
+            var main = system.main;
+            main.maxParticles = Mathf.Max(1, Mathf.RoundToInt(max * smokeScale));
+        }
+
+        /// <summary>Arma los sistemas compartidos antes de que hagan falta.</summary>
+        public static void Prewarm() => Setup();
 
         public static Material Spark => sparkMaterial != null ? sparkMaterial : sparkMaterial = Resources.Load<Material>("Chispa");
         public static Material Smoke => smokeMaterial != null ? smokeMaterial : smokeMaterial = Resources.Load<Material>("HumoParticulas");
@@ -100,6 +135,8 @@ namespace Pirotecnia
             gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
                 new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, .12f), new GradientAlphaKey(0f, 1f) });
             fade.color = gradient;
+            smokes.Add((system, max));
+            Limit(system, max);
             return system;
         }
 
@@ -170,6 +207,7 @@ namespace Pirotecnia
         public static void Puff(Vector3 pos, Vector3 velocity, float size, float alpha, int count)
         {
             Setup();
+            count = Mathf.Max(1, Mathf.RoundToInt(count * smokeScale));
             var e = new ParticleSystem.EmitParams { startColor = new Color(1f, 1f, 1f, alpha) };
             for (int i = 0; i < count; i++)
             {

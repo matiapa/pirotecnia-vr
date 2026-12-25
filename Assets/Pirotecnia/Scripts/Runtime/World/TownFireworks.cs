@@ -13,6 +13,8 @@ namespace Pirotecnia
         const int Pending = 24, Volley = 9;
 
         public float intensity = .1f;
+        /// <summary>Ritmo, de 0 a 1: lo baja el cuidado de rendimiento sin tocar la intensidad de la noche.</summary>
+        public float pace = 1f;
         public float maxPerSecond = 2.2f;
         public EffectDef[] effects;
 
@@ -73,6 +75,7 @@ namespace Pirotecnia
                     float wait = -Mathf.Log(Mathf.Max(.02f, Random.value)) / Mathf.Max(.01f, maxPerSecond * intensity);
                     next = Mathf.Clamp(wait, .12f, 12f);
                 }
+                next /= Mathf.Max(.05f, pace);
             }
 
             float now = Time.time;

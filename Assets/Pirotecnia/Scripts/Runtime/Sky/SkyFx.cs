@@ -18,6 +18,17 @@ namespace Pirotecnia
 
         public static SkyFx Instance;
 
+        /// <summary>Multiplica las estrellas de cada estallido (Quest 3 y 3S). Los topes de vértices valen igual.</summary>
+        public static float StarScale = 1f;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void OnLoad() => StarScale = 1f;
+
+        /// <summary>Fracción de las nubes de humo permitidas; la baja el cuidado de rendimiento.</summary>
+        public float SmokeScale { get; set; } = 1f;
+        /// <summary>Estallidos del jugador que no entraron (no tiene que pasar nunca).</summary>
+        public int RejectedPlayer { get; private set; }
+
         public Vector3 Wind = new Vector3(1.1f, 0f, .5f);
         /// <summary>Dónde fue el último estallido (no los proyectiles que suben) y cuándo: la gente mira para ahí.</summary>
         public Vector3 LastBurst { get; private set; }
@@ -42,6 +53,25 @@ namespace Pirotecnia
             public float start, life, size, alpha;
             public Color tint;
             public MaterialPropertyBlock block;
+        }
+
+        /// <summary>Azar reproducible sin asignar memoria (System.Random es un objeto).</summary>
+        struct Rng
+        {
+            uint state;
+            public Rng(int seed) => state = (uint)seed * 2654435761u | 1u;
+
+            /// <summary>Entre 0 y 1.</summary>
+            public float Next()
+            {
+                state ^= state << 13;
+                state ^= state >> 17;
+                state ^= state << 5;
+                return (state & 0xffffff) / 16777216f;
+            }
+
+            /// <summary>Entre -a y a.</summary>
+            public float Range(float a) => (Next() * 2f - 1f) * a;
         }
 
         /// <summary>Lo que distingue a cada patrón y no vale la pena guardar por efecto.</summary>
@@ -259,7 +289,11 @@ namespace Pirotecnia
         {
             Prepare();
             int index = BurstBudget.Choose(state, owner);
-            if (index < 0) return -1;
+            if (index < 0)
+            {
+                if (owner == FireOwner.Player) RejectedPlayer++;
+                return -1;
+            }
             state[index] = new BurstSlot { active = true, owner = owner, startTime = Time.time };
             slots[index].verts = 0;
             return index;
@@ -271,10 +305,34 @@ namespace Pirotecnia
             int free = MaxBursts - ActiveCount;
             int allowed = MaxVertices - ActiveVertices - free * MinMeshBudget;
             int lod = owner == FireOwner.Town ? 1 : 0;
+            stars = Scaled(pattern, stars);
             var mesh = StarMesh.Get(pattern, stars, lod, crackling);
             while (mesh.vertexCount > allowed && lod < StarMesh.LodCount - 1)
                 mesh = StarMesh.Get(pattern, stars, ++lod, crackling);
             return mesh;
+        }
+
+        static int Scaled(StarPattern pattern, int stars) =>
+            EffectDef.IsCarrierPattern(pattern) ? stars : Mathf.RoundToInt(stars * StarScale);
+
+        /// <summary>
+        /// Arma de antemano materiales, bloques y las mallas de ese efecto, para que el primer estallido no trabe.
+        /// </summary>
+        public void Prewarm(EffectDef def)
+        {
+            if (def == null) return;
+            Prepare();
+            if (puffMesh == null) puffMesh = BuildQuad();
+            for (int i = 0; i < MaxBursts; i++) slots[i].block ??= new MaterialPropertyBlock();
+            for (int i = 0; i < MaxPuffs; i++) puffs[i].block ??= new MaterialPropertyBlock();
+            int variants = def.palette != null ? def.palette.Length : 0;
+            for (int v = 0; v < Mathf.Max(1, variants); v++)
+            {
+                var d = variants > 0 ? def.palette[v] : def;
+                for (int lod = 0; lod < 2; lod++)
+                    StarMesh.Get(d.pattern, Scaled(d.pattern, d.stars), lod, d.crackle01 > 0f);
+                if (d.rising != null) StarMesh.Get(StarPattern.Comet, 1);
+            }
         }
 
         void Fill(int index, Mesh mesh, Matrix4x4 matrix, float duration)
@@ -293,8 +351,7 @@ namespace Pirotecnia
 
         static Matrix4x4 Matrix(EffectDef def, Vector3 pos, int seed)
         {
-            var rng = new System.Random(seed);
-            float Range(float a) => ((float)rng.NextDouble() * 2f - 1f) * a;
+            var rng = new Rng(seed);
             Quaternion rot;
             switch (def.pattern)
             {
@@ -305,12 +362,12 @@ namespace Pirotecnia
                     var to = viewer - pos;
                     to.y = 0f;
                     var face = to.sqrMagnitude > 1f ? Quaternion.LookRotation(to) : Quaternion.identity;
-                    rot = face * Quaternion.Euler(-30f + Range(15f), Range(30f), Range(25f));
+                    rot = face * Quaternion.Euler(-30f + rng.Range(15f), rng.Range(30f), rng.Range(25f));
                     break;
                 }
                 case StarPattern.Palm:
                 case StarPattern.Horsetail:
-                    rot = Quaternion.Euler(Range(8f), Range(180f), Range(8f));
+                    rot = Quaternion.Euler(rng.Range(8f), rng.Range(180f), rng.Range(8f));
                     break;
                 case StarPattern.Pearl:
                 case StarPattern.Comet:
@@ -318,7 +375,7 @@ namespace Pirotecnia
                     rot = Quaternion.identity;
                     break;
                 default:
-                    rot = Quaternion.Euler(Range(30f), Range(180f), Range(30f));
+                    rot = Quaternion.Euler(rng.Range(30f), rng.Range(180f), rng.Range(30f));
                     break;
             }
             return Matrix4x4.TRS(pos, rot, Vector3.one);
@@ -426,9 +483,8 @@ namespace Pirotecnia
 
         void Smoke(EffectDef def, Vector3 pos, int seed, FireOwner owner)
         {
-            var rng = new System.Random(seed * 31 + 7);
-            float F() => (float)rng.NextDouble();
-            int count = def.stars > 80 ? 2 : 1;
+            var rng = new Rng(seed * 31 + 7);
+            int count = def.stars > 80 && SmokeScale >= 1f ? 2 : 1;
             for (int n = 0; n < count; n++)
             {
                 int index = TakePuff(owner);
@@ -437,14 +493,14 @@ namespace Pirotecnia
                 float spread = def.speed / Mathf.Max(def.drag, .5f) * .25f;
                 puffs[index].active = true;
                 puffs[index].owner = owner;
-                puffs[index].pos = pos + new Vector3(F() - .5f, F() - .5f, F() - .5f) * (2f * spread);
+                puffs[index].pos = pos + new Vector3(rng.Next() - .5f, rng.Next() - .5f, rng.Next() - .5f) * (2f * spread);
                 puffs[index].start = Time.time;
-                puffs[index].life = 12f + 8f * F();
-                puffs[index].size = 6f + spread * 1.6f + 3f * F();
+                puffs[index].life = 12f + 8f * rng.Next();
+                puffs[index].size = 6f + spread * 1.6f + 3f * rng.Next();
                 puffs[index].alpha = def.pattern == StarPattern.Salute ? .4f : .26f;
                 puffs[index].tint = Color.Lerp(new Color(.55f, .55f, .6f), def.colorA, .12f);
                 puffs[index].block ??= new MaterialPropertyBlock();
-                puffs[index].block.SetFloat(Id.Seed, F() * 10f);
+                puffs[index].block.SetFloat(Id.Seed, rng.Next() * 10f);
             }
         }
 
@@ -462,8 +518,9 @@ namespace Pirotecnia
                 if (puffs[i].owner == FireOwner.Town && (oldestTown < 0 || puffs[i].start < puffs[oldestTown].start)) oldestTown = i;
                 if (oldest < 0 || puffs[i].start < puffs[oldest].start) oldest = i;
             }
-            if (owner == FireOwner.Town) return active >= TownPuffs ? -1 : free;
-            if (free >= 0) return free;
+            // Con el humo recortado el cupo es menor: lo nuevo pisa lo viejo en vez de sumar.
+            if (owner == FireOwner.Town) return active >= Mathf.CeilToInt(TownPuffs * SmokeScale) ? -1 : free;
+            if (free >= 0 && active < Mathf.CeilToInt(MaxPuffs * SmokeScale)) return free;
             return oldestTown >= 0 ? oldestTown : oldest;
         }
 

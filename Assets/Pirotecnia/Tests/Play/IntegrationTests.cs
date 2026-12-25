@@ -1,0 +1,377 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using NUnit.Framework;
+using Pirotecnia.Core;
+using UnityEngine;
+using UnityEngine.Profiling;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.XR.Interaction.Toolkit;
+using UnityEngine.XR.Interaction.Toolkit.Interactables;
+using UnityEngine.XR.Interaction.Toolkit.Interactors;
+using Object = UnityEngine.Object;
+using Random = UnityEngine.Random;
+
+namespace Pirotecnia.Tests
+{
+    /// <summary>El juego entero, sobre la escena de verdad.</summary>
+    public class IntegrationTests
+    {
+        const float Dt = 1f / 60f;
+        readonly List<string> errors = new List<string>();
+
+        [UnitySetUp]
+        public IEnumerator Load()
+        {
+            IgnitionWorld.Reset();
+            IgnitionWorld.Seed(99);
+            Random.InitState(7);
+            yield return SceneManager.LoadSceneAsync("Nochebuena", LoadSceneMode.Single);
+            Time.captureDeltaTime = Dt;
+            errors.Clear();
+            Application.logMessageReceived += Listen;
+            yield return null;
+            yield return null;
+        }
+
+        [UnityTearDown]
+        public IEnumerator Unload()
+        {
+            Application.logMessageReceived -= Listen;
+            Time.captureDeltaTime = 0f;
+            var loaded = SceneManager.GetActiveScene();
+            var next = SceneManager.CreateScene("vacia " + Time.frameCount);
+            SceneManager.SetActiveScene(next);
+            yield return SceneManager.UnloadSceneAsync(loaded);
+            Projectile.Clear();
+            Fx.Clear();
+            IgnitionWorld.Reset();
+        }
+
+        void Listen(string message, string stack, LogType type)
+        {
+            // El editor por consola avisa cosas propias que no son del juego.
+            if ((type == LogType.Error || type == LogType.Exception || type == LogType.Assert) && !message.Contains("signed in"))
+                errors.Add(message + "\n" + stack);
+        }
+
+        void AssertNoErrors() => Assert.IsEmpty(errors, string.Join("\n---\n", errors.Take(5)));
+
+        static IEnumerator Seconds(float s)
+        {
+            for (int i = Mathf.CeilToInt(s / Dt); i > 0; i--) yield return null;
+        }
+
+        static T Find<T>() where T : Object => Object.FindAnyObjectByType<T>();
+
+        static void LightAll()
+        {
+            foreach (var f in Firework.Live.ToArray())
+            {
+                var fuse = f.GetComponentInChildren<Fuse>();
+                if (fuse != null) fuse.Light();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator TodaLaMesaPrendidaALaMedianoche()
+        {
+            Find<StartNotice>().Close();
+            NochebuenaClock.Instance.Advance(NochebuenaClock.Instance.secondsToMidnight);
+            yield return Seconds(4f);
+            var town = Find<TownFireworks>();
+            Assert.Greater(town.intensity, .9f, "el pueblo no está a pleno");
+            var table = Find<SupplyTable>();
+            var sky = SkyFx.Instance;
+            var sound = SoundField.Instance;
+            LightAll();
+
+            int bursts = 0, voices = 0, vertices = 0;
+            for (int i = 0; i < 3600; i++)
+            {
+                yield return null;
+                bursts = Mathf.Max(bursts, sky.ActiveCount);
+                voices = Mathf.Max(voices, sound.ActiveVoices);
+                vertices = Mathf.Max(vertices, sky.ActiveVertices);
+            }
+            Debug.Log($"[test] máximos: estallidos {bursts}, voces {voices}, vértices {vertices}");
+            AssertNoErrors();
+            Assert.LessOrEqual(bursts, SkyFx.MaxBursts);
+            Assert.LessOrEqual(voices, SoundField.MaxVoices);
+            Assert.LessOrEqual(vertices, SkyFx.MaxVertices);
+            Assert.AreEqual(0, sky.RejectedPlayer, "estallidos del jugador rechazados");
+            Assert.AreEqual(0, Projectile.RejectedPlayer, "tiros del jugador rechazados");
+
+            // La torta más larga tira 55 s: la mesa termina de reponerse cuando todo se apagó.
+            for (float t = 0f; t < 60f && Firework.Live.Any(f => f.Current == Firework.State.Active
+                || f.Current == Firework.State.Fusing); t += Dt) yield return null;
+            yield return Seconds(table.restockSeconds + 2f);
+            AssertNoErrors();
+
+            var missing = new List<string>();
+            for (int i = 0; i < table.slots.Length; i++)
+            {
+                var at = table.slots[i].position;
+                if (!Firework.Live.Any(f => f.name.StartsWith(table.prefabs[i].name) && f.Current == Firework.State.Idle
+                    && (f.transform.position - at).sqrMagnitude < .36f))
+                    missing.Add(table.slots[i].name + " [" + string.Join(" ", Firework.Live
+                        .Where(f => (f.transform.position - at).sqrMagnitude < .09f)
+                        .Select(f => f.name + ":" + f.Current + " " + Vector3.Distance(f.transform.position, at).ToString("0.00"))) + "]");
+            }
+            Assert.IsEmpty(missing, "sin reponer: " + string.Join(", ", missing));
+        }
+
+        TestHand Grab(Component thing)
+        {
+            var go = new GameObject("mano de prueba");
+            go.transform.position = thing.transform.position;
+            var hand = go.AddComponent<TestHand>();
+            var manager = Find<XRInteractionManager>();
+            hand.interactionManager = manager;
+            manager.SelectEnter((IXRSelectInteractor)hand, thing.GetComponent<XRGrabInteractable>());
+            return hand;
+        }
+
+        /// <summary>Lleva la llama (la mano) a la punta de la mecha y la deja ahí hasta que prende.</summary>
+        static IEnumerator LightWith(TestHand hand, Lighter lighter, Fuse fuse)
+        {
+            var heat = lighter.GetComponentInChildren<HeatSource>();
+            var grab = lighter.GetComponent<XRGrabInteractable>();
+            grab.activated.Invoke(new ActivateEventArgs());
+            Assert.IsTrue(heat.hot, "el gatillo no prende la llama");
+            // Como lo haría una persona: casi acostado y con la punta hacia adelante, así llega a una mecha baja sin que
+            // la base choque con la mesa (la llama sube igual).
+            hand.transform.rotation = Quaternion.Euler(80f, 0f, 0f);
+            hand.transform.position += Vector3.up * .25f;
+            yield return Seconds(.4f);
+            // Con el agarre quieto: dónde queda la llama respecto de la mano.
+            var offset = heat.transform.position - hand.transform.position;
+            float closest = float.MaxValue, waited = 0f;
+            while (!fuse.Lit && waited < fuse.holdToLight + 3f)
+            {
+                hand.transform.position = fuse.TipPosition - offset;
+                yield return null;
+                waited += Dt;
+                closest = Mathf.Min(closest, Vector3.Distance(fuse.TipPosition, heat.transform.position));
+            }
+            grab.deactivated.Invoke(new DeactivateEventArgs());
+            Assert.IsTrue(fuse.Lit, $"no prendió; lo más cerca {closest}, al final {Vector3.Distance(fuse.TipPosition, heat.transform.position)}, caliente {heat.hot}, agarrado {grab.isSelected}");
+        }
+
+        static TubeLauncher Cake(string name) =>
+            Firework.Live.OfType<TubeLauncher>().First(t => t.name.StartsWith(name));
+
+        [UnityTest]
+        public IEnumerator UnaTortaEnteraConElEncendedor()
+        {
+            Find<StartNotice>().Close();
+            var cake = Cake("Torta_Crackling");
+            var lighter = Find<Lighter>();
+            var hand = Grab(lighter);
+            yield return Seconds(.3f);
+            yield return LightWith(hand, lighter, cake.GetComponentInChildren<Fuse>());
+            hand.transform.position += new Vector3(0f, .3f, -.6f);
+            for (float t = 0f; t < 60f && cake != null && cake.Current != Firework.State.Spent; t += Dt) yield return null;
+            Assert.AreEqual(Firework.State.Spent, cake.Current);
+            Assert.AreEqual(cake.def.shots, cake.Shots);
+            AssertNoErrors();
+            Object.Destroy(hand.gameObject);
+        }
+
+        [UnityTest]
+        public IEnumerator BombaAlMorteroPrendidaConElEncendedorEstallaArriba()
+        {
+            Find<StartNotice>().Close();
+            var mortar = Firework.Live.OfType<Mortar>().First();
+            var shell = Firework.Live.OfType<MortarShell>().First();
+            var body = shell.GetComponent<Rigidbody>();
+            body.position = mortar.Mouth + Vector3.up * .02f;
+            shell.transform.position = body.position;
+            yield return Seconds(1f);
+            Assert.AreSame(shell, mortar.Loaded, "la bomba no entró");
+
+            var apexes = new List<float>();
+            var effect = shell.effect;
+            void Exploded(EffectDef def, Vector3 at)
+            {
+                if (def == effect) apexes.Add(at.y);
+            }
+            Projectile.Exploded += Exploded;
+            var lighter = Find<Lighter>();
+            var hand = Grab(lighter);
+            yield return Seconds(.3f);
+            yield return LightWith(hand, lighter, shell.fuse);
+            hand.transform.position += new Vector3(0f, .3f, -.6f);
+            for (float t = 0f; t < 20f && apexes.Count == 0; t += Dt) yield return null;
+            Projectile.Exploded -= Exploded;
+            Assert.AreEqual(1, apexes.Count);
+            Assert.Greater(apexes[0], 55f);
+            AssertNoErrors();
+            Object.Destroy(hand.gameObject);
+        }
+
+        /// <summary>Los Update de todo lo propio que está vivo en la escena.</summary>
+        static List<(string name, Action run)> OwnUpdates()
+        {
+            var list = new List<(string, Action)>();
+            var runtime = typeof(Firework).Assembly;
+            foreach (var b in Resources.FindObjectsOfTypeAll<MonoBehaviour>())
+            {
+                if (b == null || b.GetType().Assembly != runtime || !b.gameObject.scene.IsValid() || !b.isActiveAndEnabled) continue;
+                for (var type = b.GetType(); type != typeof(MonoBehaviour); type = type.BaseType)
+                    foreach (var message in new[] { "Update", "LateUpdate", "FixedUpdate" })
+                    {
+                        var method = type.GetMethod(message, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic
+                            | BindingFlags.DeclaredOnly, null, Type.EmptyTypes, null);
+                        if (method != null)
+                            list.Add((type.Name + "." + message, (Action)Delegate.CreateDelegate(typeof(Action), b, method)));
+                    }
+            }
+            return list;
+        }
+
+        static int Allocations(Recorder recorder, Action run)
+        {
+            recorder.enabled = false;
+            recorder.FilterToCurrentThread();
+            recorder.enabled = true;
+            run();
+            recorder.enabled = false;
+            recorder.CollectFromAllThreads();
+            return recorder.sampleBlockCount;
+        }
+
+        /// <summary>Durante esos cuadros corre además cada Update propio midiendo lo que asigna.</summary>
+        static IEnumerator Measure(int frames, Dictionary<string, int> found, Func<bool> until = null)
+        {
+            var recorder = Recorder.Get("GC.Alloc");
+            var updates = OwnUpdates();
+            for (int i = 0; i < frames && (until == null || !until()); i++)
+            {
+                yield return null;
+                if (i % 30 == 0) updates = OwnUpdates();
+                foreach (var (name, run) in updates)
+                {
+                    if (run.Target is MonoBehaviour b && (b == null || !b.isActiveAndEnabled)) continue;
+                    int n = Allocations(recorder, run);
+                    if (n <= 0) continue;
+                    found.TryGetValue(name, out int before);
+                    found[name] = before + n;
+                }
+            }
+        }
+
+        static string List(Dictionary<string, int> found) => string.Join(", ", found.Select(p => p.Key + " x" + p.Value));
+
+        [UnityTest]
+        public IEnumerator ElMedidorDeBasuraVeUnaAsignacion()
+        {
+            var recorder = Recorder.Get("GC.Alloc");
+            object kept = null;
+            Assert.Greater(Allocations(recorder, () => kept = new byte[64]), 0);
+            Assert.AreEqual(0, Allocations(recorder, () => { }));
+            Assert.IsNotNull(kept);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator EnReposoNingunUpdateAsigna()
+        {
+            Find<StartNotice>().Close();
+            yield return Seconds(5f);
+            var found = new Dictionary<string, int>();
+            // 30 s: entran varios fuegos sueltos del pueblo.
+            yield return Measure(1800, found);
+            Assert.IsEmpty(found, List(found));
+        }
+
+        [UnityTest]
+        public IEnumerator DuranteUnaTortaNingunUpdateAsigna()
+        {
+            Find<StartNotice>().Close();
+            yield return Seconds(2f);
+            var cake = Cake("Torta_Crackling");
+            cake.GetComponentInChildren<Fuse>().Light();
+            for (float t = 0f; t < 20f && cake.Shots == 0; t += Dt) yield return null;
+            Assert.Greater(cake.Shots, 0);
+            var measured = OwnUpdates().Select(u => u.name).Distinct().ToList();
+            foreach (var name in new[] { "TubeLauncher.Update", "Projectile.Update", "SkyFx.LateUpdate", "SoundField.Update",
+                "IgnitionDriver.FixedUpdate", "Villager.Update", "PerfGuard.Update" })
+                CollectionAssert.Contains(measured, name);
+            var found = new Dictionary<string, int>();
+            yield return Measure(3600, found, () => cake.Current == Firework.State.Spent);
+            Assert.AreEqual(Firework.State.Spent, cake.Current);
+            Assert.IsEmpty(found, List(found));
+        }
+
+        [UnityTest]
+        public IEnumerator ElReinicioConTodoPrendidoDejaLaCalleLimpia()
+        {
+            Find<StartNotice>().Close();
+            yield return Seconds(1f);
+            LightAll();
+            yield return Seconds(6f);
+            var gesture = Find<ResetGesture>();
+            gesture.Tick(true, gesture.holdSeconds + .1f);
+            gesture.Tick(false, 0f);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(0, Projectile.InFlight);
+            Assert.IsEmpty(Firework.Live.Where(f => f.Current != Firework.State.Idle).Select(f => f.name).ToArray());
+            Assert.IsEmpty(Object.FindObjectsByType<Fuse>(FindObjectsSortMode.None).Where(f => f.Lit).Select(f => f.name).ToArray());
+            Assert.AreEqual(Find<SupplyTable>().slots.Length, Firework.Live.Count);
+            // Las estrellitas de la gente siguen: no son del jugador.
+            var left = Object.FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None)
+                .Where(p => p.particleCount > 0 && p.GetComponentInParent<DecorSparkler>() == null && p.GetComponentInParent<Lighter>() == null)
+                .Select(p => p.transform.parent != null ? p.transform.parent.name + "/" + p.name : p.name).ToArray();
+            Assert.IsEmpty(left, "quedaron partículas en el aire: " + string.Join(", ", left));
+            AssertNoErrors();
+        }
+
+        [UnityTest]
+        public IEnumerator ElRecorteNoTocaLoDelJugador()
+        {
+            var guard = Find<PerfGuard>();
+            Assert.IsNotNull(guard);
+            Assert.IsNotNull(Find<QualityBoot>());
+            yield return Seconds(1f);
+            Assert.AreEqual(0, guard.Level, "en el editor no recorta");
+            var sky = SkyFx.Instance;
+            var town = Find<TownFireworks>();
+            var effect = town.effects[0];
+            guard.Apply(PerfGovernor.MaxLevel);
+            Assert.AreEqual(PerfGovernor.TownPace(PerfGovernor.MaxLevel), town.pace);
+            for (int i = 0; i < 40; i++)
+                Assert.GreaterOrEqual(sky.Burst(effect, new Vector3(i, 40f, 30f), Vector3.zero, i + 1, FireOwner.Player), 0);
+            Assert.AreEqual(40, sky.ActiveCount);
+            Assert.LessOrEqual(sky.SmokeCount, Mathf.CeilToInt(SkyFx.MaxPuffs * PerfGovernor.Smoke(PerfGovernor.MaxLevel)));
+            guard.Apply(0);
+            Assert.AreEqual(1f, town.pace);
+        }
+
+        [UnityTest]
+        public IEnumerator ConUnQuest3HayMasEstrellasSinPasarLosTopes()
+        {
+            Assert.AreEqual(1f, QualityBoot.StarScaleFor("Oculus Quest"));
+            Assert.AreEqual(1.5f, QualityBoot.StarScaleFor("Oculus Quest 3"));
+            Assert.AreEqual(1.5f, QualityBoot.StarScaleFor("Meta Quest 3S"));
+            yield return Seconds(.5f);
+            var sky = SkyFx.Instance;
+            var effect = Find<TownFireworks>().effects[0];
+            sky.Burst(effect, new Vector3(0f, 50f, 40f), Vector3.zero, 1, FireOwner.Player);
+            int plain = sky.ActiveVertices;
+            SkyFx.StarScale = 1.5f;
+            try
+            {
+                sky.Burst(effect, new Vector3(0f, 50f, 40f), Vector3.zero, 1, FireOwner.Player);
+                Assert.Greater(sky.ActiveVertices - plain, plain);
+                for (int i = 0; i < 100; i++) sky.Burst(effect, new Vector3(0f, 50f, 40f), Vector3.zero, i, FireOwner.Player);
+                Assert.LessOrEqual(sky.ActiveVertices, SkyFx.MaxVertices);
+            }
+            finally { SkyFx.StarScale = 1f; }
+        }
+    }
+}

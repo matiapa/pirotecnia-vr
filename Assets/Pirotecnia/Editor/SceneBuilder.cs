@@ -208,6 +208,8 @@ namespace Pirotecnia.EditorTools
             Add<SoundField>("sonido").bank = AssetDatabase.LoadAssetAtPath<SoundBank>("Assets/Pirotecnia/Audio/Resources/SoundBank.asset");
             Add<FlashLights>("destellos");
             Add<PlayerSenses>("sentidos");
+            Add<QualityBoot>("calidad");
+            Add<PerfGuard>("rendimiento");
 
             var table = BuildTable(root);
             Add<ResetGesture>("reinicio").table = table;

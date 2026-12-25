@@ -40,6 +40,8 @@ namespace Pirotecnia
             fired = true;
             if (table == null) table = FindAnyObjectByType<SupplyTable>();
             if (table != null) table.RestockAll();
+            // Los papelitos y el humo que quedaron en el aire.
+            Fx.Clear();
         }
     }
 }
