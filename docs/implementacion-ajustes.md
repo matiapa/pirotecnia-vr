@@ -80,3 +80,10 @@
 - Toque < 0,5 s abre y cierra; 2 s sigue reponiendo. Glifo `+` nuevo.
 - `play MenuTests` 3/3 (incluye rayo + gatillo con control simulado y recarga de escena). Captura
   `captures/juego-menu.png` revisada: se lee bien.
+
+### Indicación del mortero
+- `MortarSign` + `SceneBuilder.MortarHelp`: un cartel por paso a 45 cm de la boca (gira sólo en la vertical), aro en
+  la boca con bomba en la mano y brillo en la punta de la mecha con el tubo cargado. Sin luces ni UI.
+- El texto no vuelve después del primer tiro del jugador (`Mortar.PlayerShots`); el aro sí.
+- Zona de atrape: 9 cm de radio y 20 cm por encima. No atrapa una que va a más de 1,2 m/s de costado o subiendo.
+- `play MortarSignTests` 3/3; capturas `captures/juego-mortero-*.png` revisadas.

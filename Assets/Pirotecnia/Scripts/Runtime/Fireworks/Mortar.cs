@@ -9,11 +9,20 @@ namespace Pirotecnia
     /// </summary>
     public sealed class Mortar : Firework
     {
-        const float G = 9.81f, CatchRadius = .05f, CatchBelow = .1f, CatchAbove = .13f, SlideSeconds = .35f,
+        const float G = 9.81f, CatchRadius = .09f, CatchBelow = .1f, CatchAbove = .2f, SlideSeconds = .35f,
             MinApex = 61f, MaxApex = 70f, RecoilImpulse = 2.5f, TopplingSpin = 5f, Hop = .5f;
 
         /// <summary>Alto de la boca y del fondo, y radio exterior del tubo.</summary>
         public float mouthY = .4f, bottomY = .03f, rimRadius = .038f;
+
+        /// <summary>Más rápido que esto de costado o para arriba va de paso: no se lo atrapa.</summary>
+        const float PassingSpeed = 1.2f;
+
+        /// <summary>Bombas que el jugador tiró con un mortero desde que arrancó el juego.</summary>
+        public static int PlayerShots { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetShots() => PlayerShots = 0;
 
         MortarShell shell;
         Rigidbody body;
@@ -78,6 +87,11 @@ namespace Pirotecnia
                 var local = transform.InverseTransformPoint(candidate.Center);
                 if (local.x * local.x + local.z * local.z > CatchRadius * CatchRadius) continue;
                 if (local.y < mouthY - CatchBelow || local.y > mouthY + CatchAbove) continue;
+                if (candidate.TryGetComponent(out Rigidbody flying) && !flying.isKinematic)
+                {
+                    var v = flying.linearVelocity;
+                    if (v.x * v.x + v.z * v.z > PassingSpeed * PassingSpeed || v.y > PassingSpeed) continue;
+                }
                 shell = candidate;
                 slide = 0f;
                 fromY = local.y;
@@ -110,6 +124,7 @@ namespace Pirotecnia
             Projectile.Launch(effect, mouth + axis * .05f, axis * speed, Ballistics.ApexTime(speed, drag, G) * .97f, fired.owner,
                 this, tail, 1f);
             shell = null;
+            if (fired.owner == FireOwner.Player) PlayerShots++;
 
             if (SoundField.Instance != null) SoundField.Instance.Play(SoundId.MortarThump, mouth, 1.2f);
             if (FlashLights.Instance != null) FlashLights.Instance.Flash(mouth + axis * .1f, new Color(1f, .7f, .35f), Explosives.Light(2.2f), .25f);

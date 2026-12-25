@@ -112,6 +112,38 @@ namespace Pirotecnia.Tests
         }
 
         [UnityTest]
+        public IEnumerator Mortero()
+        {
+            var mortar = Object.FindAnyObjectByType<Mortar>();
+            var at = mortar.transform.position;
+            cam.transform.position = new Vector3(at.x + .2f, Eye, at.z - 2f);
+            cam.transform.LookAt(mortar.Mouth + Vector3.up * .15f);
+            cam.fieldOfView = 70f;
+            yield return Wait(.5f);
+            yield return Shot("mortero-1-poner");
+
+            var shell = Object.FindObjectsByType<MortarShell>(FindObjectsSortMode.None)[0];
+            var body = shell.GetComponent<Rigidbody>();
+            var manager = Object.FindAnyObjectByType<XRInteractionManager>();
+            var grab = shell.GetComponent<XRGrabInteractable>();
+            var hand = new GameObject("mano").AddComponent<TestHand>();
+            hand.interactionManager = manager;
+            hand.transform.position = mortar.Mouth + new Vector3(.25f, .1f, -.25f);
+            manager.SelectEnter((IXRSelectInteractor)hand, grab);
+            yield return Wait(.5f);
+            yield return Shot("mortero-2-soltar");
+
+            manager.SelectExit((IXRSelectInteractor)hand, grab);
+            yield return null;
+            var place = mortar.Mouth + new Vector3(0f, .1f - MortarShell.CenterY, 0f);
+            shell.transform.SetPositionAndRotation(place, Quaternion.identity);
+            body.position = place;
+            body.linearVelocity = Vector3.zero;
+            yield return Wait(1f);
+            yield return Shot("mortero-3-prender");
+        }
+
+        [UnityTest]
         public IEnumerator Encendedor()
         {
             var fuse = One("Torta_Crackling").GetComponentInChildren<Fuse>();

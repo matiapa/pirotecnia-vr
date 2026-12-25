@@ -306,6 +306,34 @@ namespace Pirotecnia.EditorTools
 
             Notice(root, street).clock = clock;
             Menu(root, street);
+            MortarHelp(root, street);
+        }
+
+        static void MortarHelp(Transform root, StreetBuilder.Result street)
+        {
+            var help = new GameObject("ayuda del mortero").AddComponent<MortarSign>();
+            help.transform.SetParent(root, false);
+            var lines = new[] { "PONÉ UNA BOMBA|DE LA MESA", "SOLTALA EN|LA BOCA", "PRENDÉ LA MECHA|Y ALEJATE" };
+            help.texts = new GameObject[lines.Length];
+            for (int i = 0; i < lines.Length; i++)
+            {
+                var text = lines[i];
+                help.texts[i] = Sign(help.transform, "mortero paso " + i, street.glow, kit =>
+                {
+                    float width = .0065f * 6f * Mathf.Max(text.Split('|')[0].Length, text.Split('|')[1].Length) + .06f;
+                    Plate(kit, 0f, 0f, width + .024f, .204f, .012f, C(0xe8b23a, .8f));
+                    Plate(kit, 0f, 0f, width, .18f, .006f, C(0x12141f));
+                    kit.Text(text, Vector3.zero, Vector3.right, Vector3.up, .0065f, C(0xf4f0e4, .9f));
+                });
+                help.texts[i].SetActive(false);
+            }
+            // El aro de la boca, acostado, y el brillo de la punta de la mecha, que mira al jugador.
+            help.ring = Sign(help.transform, "mortero aro", street.glow, kit =>
+                kit.Disc(Vector3.zero, Vector3.up, .095f, 24, C(0x7fe08a, .9f), .062f)).transform;
+            help.spark = Sign(help.transform, "mortero brillo", street.glow, kit =>
+                kit.Disc(Vector3.zero, Vector3.back, .022f, 16, C(0xffd76a, .9f), .012f)).transform;
+            help.ring.gameObject.SetActive(false);
+            help.spark.gameObject.SetActive(false);
         }
 
         /// <summary>Un cartel hecho de cuadros y letras de puntos, como el de inicio.</summary>
