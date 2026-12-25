@@ -15,7 +15,8 @@ namespace Pirotecnia.EditorTools
     public static class PrefabBuilder
     {
         public const string PrefabsFolder = "Assets/Pirotecnia/Prefabs";
-        const string MeshesFolder = "Assets/Pirotecnia/Meshes", MaterialPath = "Assets/Pirotecnia/Materials/Objetos.mat";
+        public const string MeshesFolder = "Assets/Pirotecnia/Meshes";
+        const string MaterialPath = "Assets/Pirotecnia/Materials/Objetos.mat";
 
         public static readonly string[] BombNames =
             { "Peonia", "Crisantemo", "Sauce", "Palmera", "Crossette", "Cracker", "Estrobo", "Anillo" };
@@ -63,8 +64,17 @@ namespace Pirotecnia.EditorTools
             BuildPetard();
             BuildLighter();
             BuildBottle();
+            BuildExtraCakes();
             AssetDatabase.SaveAssets();
             Debug.Log("Prefabs en " + PrefabsFolder);
+        }
+
+        /// <summary>Un prefab por cada torta agregada en los datos, con caja y etiqueta comunes.</summary>
+        public static void BuildExtraCakes()
+        {
+            if (material == null) material = AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
+            foreach (var name in CatalogBuilder.ExtraCakes())
+                Cake(name, .22f, .18f, .16f, 6f, new Color(.05f, .4f, .45f), 5, 5, "Torta_Perlas");
         }
 
         static void BuildMaterial()
@@ -265,11 +275,12 @@ namespace Pirotecnia.EditorTools
             Save(go);
         }
 
-        static void Cake(string name, float width, float depth, float height, float mass, Color colour, int columns, int rows)
+        static void Cake(string name, float width, float depth, float height, float mass, Color colour, int columns, int rows,
+            string labelName = null)
         {
             var go = Root(name, mass);
             var kit = new MeshKit();
-            var label = LabelArt.Uv(name);
+            var label = LabelArt.Uv(labelName ?? name);
             var top = Color.Lerp(colour, Color.white, .08f);
             kit.Box(new Vector3(0f, height * .5f, 0f), new Vector3(width, height, depth), colour, label, top);
             // Zócalo de cartón y bocas de los tubos.

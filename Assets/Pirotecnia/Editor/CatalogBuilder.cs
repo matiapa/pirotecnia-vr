@@ -34,6 +34,16 @@ namespace Pirotecnia.EditorTools
             "Torta_Perlas", "Torta_Crackling", "Torta_CometasDorados", "Torta_Giratorios", "Torta_ColaDeCaballo", "Torta_Abanico"
         };
 
+        /// <summary>Las tortas agregadas a mano en <see cref="CakesFolder"/> (duplicando una), ordenadas por nombre.</summary>
+        public static string[] ExtraCakes() => AssetDatabase.FindAssets("t:CakeDef", new[] { CakesFolder })
+            .Select(AssetDatabase.GUIDToAssetPath)
+            .Select(Path.GetFileNameWithoutExtension)
+            .Where(name => !CakeNames.Contains(name) && name != "Candela" && name != "TiroCanita")
+            .Where(name => LoadCake(name) is CakeDef def && def.shots > 0 && def.effects != null && def.effects.Length > 0
+                && def.effects.All(effect => effect != null))
+            .OrderBy(name => name, System.StringComparer.Ordinal)
+            .ToArray();
+
         public static CakeDef LoadCake(string name) => AssetDatabase.LoadAssetAtPath<CakeDef>($"{CakesFolder}/{name}.asset");
         public static EffectDef LoadRocketBang() => AssetDatabase.LoadAssetAtPath<EffectDef>($"{CakesFolder}/TiroCanita.asset");
 

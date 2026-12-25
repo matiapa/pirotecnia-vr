@@ -19,6 +19,17 @@ namespace Pirotecnia.EditorTools
         const string RigPath = "Assets/VRTemplateAssets/Prefabs/Setup/Complete XR Origin Set Up Variant.prefab";
         const string SkyPath = "Assets/Pirotecnia/Materials/Cielo.mat";
 
+        const int MaxExtraCakes = 4;
+
+        /// <summary>Lo que hay que correr después de tocar los datos (por ejemplo, al agregar una torta).</summary>
+        [MenuItem("Pirotecnia/Regenerar prefabs y escena")]
+        static void Regenerate()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            PrefabBuilder.BuildAll();
+            BuildAll();
+        }
+
         static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
         static Color C(int hex, float k = 1f)
         {
@@ -134,7 +145,7 @@ namespace Pirotecnia.EditorTools
         }
 
         /// <summary>Lo que va en la mesa (y el mortero al lado): prefab, posición respecto de la mesa y giro.</summary>
-        static List<(string name, Vector3 at, Quaternion turn)> Layout()
+        public static List<(string name, Vector3 at, Quaternion turn)> Layout()
         {
             var list = new List<(string, Vector3, Quaternion)>();
             const float H = StreetBuilder.TableHeight;
@@ -163,6 +174,10 @@ namespace Pirotecnia.EditorTools
             for (int i = 0; i < 4; i++) Put("Petardo", .93f + i % 2 * .1f, -.19f - i / 2 * .1f, up);
             // El mortero, en el piso, al lado de la mesa.
             list.Add(("Mortero", V(-1.55f, 0f, .15f), up));
+            // Las tortas agregadas a mano no entran en la mesa: van en fila en el piso, pasando el mortero.
+            var extra = CatalogBuilder.ExtraCakes();
+            if (extra.Length > MaxExtraCakes) Debug.LogWarning($"Entran {MaxExtraCakes} tortas propias; sobran {extra.Length - MaxExtraCakes}.");
+            for (int i = 0; i < extra.Length && i < MaxExtraCakes; i++) list.Add((extra[i], V(-2.05f - i * .45f, 0f, .15f), up));
             return list;
         }
 
