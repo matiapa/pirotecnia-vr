@@ -45,6 +45,17 @@ namespace Pirotecnia.Tests
         }
 
         [Test]
+        public void CadaSonidoApuntaASuWav()
+        {
+            Assert.AreEqual(Ids.Length, bank.entries.Length);
+            foreach (var id in Ids)
+            {
+                var clips = bank.Clips(id);
+                for (int v = 0; v < clips.Length; v++) Assert.AreEqual($"{id}_{v}", clips[v].name);
+            }
+        }
+
+        [Test]
         public void LosEstallidosTienenVariantes()
         {
             foreach (var id in new[] { SoundId.MortarThump, SoundId.ShellBoom, SoundId.SmallBoom, SoundId.Salute, SoundId.Firecracker })

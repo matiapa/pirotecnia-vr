@@ -106,7 +106,9 @@ namespace Pirotecnia.EditorTools
 
         static float[] Render(SoundId id, int variant)
         {
-            var r = new System.Random(1000 * (int)id + variant + 17);
+            // La semilla salta un número donde estaba un sonido que se sacó: así los demás suenan igual que antes.
+            int seed = id < SoundId.CrowdMurmur ? (int)id : (int)id + 1;
+            var r = new System.Random(1000 * seed + variant + 17);
             switch (id)
             {
                 case SoundId.MortarThump: return MortarThump(r);
@@ -125,7 +127,6 @@ namespace Pirotecnia.EditorTools
                 case SoundId.LighterClick: return LighterClick(r);
                 case SoundId.Crickets: return Crickets(r);
                 case SoundId.DogBark: return DogBark(r, variant);
-                case SoundId.CarAlarm: return CarAlarm();
                 case SoundId.CrowdMurmur: return CrowdMurmur(r);
                 case SoundId.CrowdCheer: return CrowdCheer(r);
                 case SoundId.CrowdScare: return CrowdScare(r);
@@ -593,34 +594,6 @@ namespace Pirotecnia.EditorTools
                 if (t > 1f) break;
             }
             return Finish(x, .9f);
-        }
-
-        /// <summary>La alarma de auto de siempre: cuatro tonos que se van turnando.</summary>
-        static float[] CarAlarm()
-        {
-            var x = Buffer(8f);
-            float phase = 0f;
-            for (int i = 0; i < x.Length; i++)
-            {
-                float t = (float)i / Rate;
-                int part = (int)(t / 2f);
-                float u = t - part * 2f, hz, gate = 1f;
-                switch (part)
-                {
-                    case 0: hz = 650f + 800f * Mathf.Repeat(u * 2f, 1f); break;                 // uiu uiu
-                    case 1: hz = Mathf.Repeat(u * 2.5f, 1f) < .5f ? 1150f : 820f; break;        // ni no ni no
-                    case 2: hz = 900f + 700f * Mathf.Abs(Mathf.Repeat(u * 9f, 1f) * 2f - 1f); break;  // gorjeo
-                    default:
-                        hz = 1250f;
-                        gate = Mathf.Repeat(u * 4f, 1f) < .6f ? 1f : 0f;                          // pi pi pi
-                        break;
-                }
-                phase += Tau * hz / Rate;
-                float edge = Mathf.Min(1f, Mathf.Min(u, 2f - u) * 80f);
-                x[i] = gate * edge * (Mathf.Sin(phase) + .45f * Mathf.Sin(3f * phase) + .2f * Mathf.Sin(5f * phase));
-            }
-            Filter(x, Kind.Low, 4200f, .707f, true);
-            return Seam(x, .7f);
         }
 
         // ---------------------------------------------------------------- gente

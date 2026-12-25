@@ -120,20 +120,15 @@ namespace Pirotecnia.Tests
         }
 
         [UnityTest]
-        public IEnumerator ElPerroSeEscondeBajoElAutoYLaAlarmaSuenaDoceSegundos()
+        public IEnumerator ElPerroSeEscondeBajoElAuto()
         {
             var dog = Object.FindAnyObjectByType<Dog>();
-            var car = Object.FindAnyObjectByType<CarAlarm>();
-            Assert.IsFalse(car.Sounding);
-            IgnitionWorld.Blast(new BlastInfo { pos = car.transform.position + new Vector3(0f, 0f, -3f), radius = .5f, power = 1f });
+            var car = GameObject.Find("auto").transform;
             IgnitionWorld.Blast(new BlastInfo { pos = dog.transform.position + new Vector3(2f, 0f, 0f), radius = .5f, power = 1f });
             yield return Seconds(6f);
-            Assert.IsTrue(car.Sounding);
-            var flat = dog.transform.position - car.transform.position;
+            var flat = dog.transform.position - car.position;
             flat.y = 0f;
             Assert.Less(flat.magnitude, 1f, "el perro no llegó abajo del auto");
-            yield return Seconds(7f);
-            Assert.IsFalse(car.Sounding);
         }
 
         [UnityTest]

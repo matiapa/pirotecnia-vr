@@ -327,19 +327,9 @@ namespace Pirotecnia.EditorTools
             Renderer(go.transform, "carroceria", Save(body, "auto"), result.world);
             Renderer(go.transform, "opticas", Save(lamps, "auto_opticas"), result.glow);
 
-            var hazards = new MeshKit();
-            foreach (var x in new[] { -2.05f, 2.05f })
-                foreach (var z in new[] { -.72f, .72f })
-                    hazards.Box(V(x, .72f, z), V(.04f, .1f, .12f), C(0xffa010));
-            result.hazards = Renderer(go.transform, "balizas", Save(hazards, "auto_balizas"), result.glow, false);
-            result.hazards.enabled = false;
-
             var box = go.AddComponent<BoxCollider>();
             box.center = V(0f, .92f, 0f);
             box.size = V(4.1f, 1.04f, 1.6f);
-            var alarm = go.AddComponent<CarAlarm>();
-            alarm.hazards = result.hazards;
-            alarm.halfSize = new Vector2(2.05f, .82f);
             result.blocked.Add(new Rect(CarSpot.x - 2.1f, CarSpot.z - .85f, 4.2f, 1.7f));
         }
 

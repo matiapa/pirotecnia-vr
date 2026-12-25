@@ -33,7 +33,6 @@ namespace Pirotecnia
                 case SoundId.FlareBurn:
                 case SoundId.FountainRoar:
                 case SoundId.Crickets:
-                case SoundId.CarAlarm:
                 case SoundId.CrowdMurmur:
                 case SoundId.TownRumble:
                 case SoundId.MusicMuffled:
