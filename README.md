@@ -14,7 +14,7 @@ Aviso: tiene destellos fuertes y luces que parpadean.
 | Agarrar, soltar, tirar | Grip (botón del costado) |
 | Prender la llama | Agarrá el encendedor y apretá el gatillo de esa mano |
 | Prender una mecha | Arrimá la llama a la punta y dejala medio segundo |
-| Moverte y girar | Sticks: izquierdo camina; derecho hacia adelante teletransporta y a los costados gira |
+| Moverte y girar | Sticks: izquierdo camina; derecho a los costados gira. Los dos son continuos, sin saltos |
 | Reponer la mesa y limpiar la calle | Mantené 2 s el botón de menú (mano izquierda) |
 
 El encendedor vuelve solo a tu cintura, a la derecha. La bomba se suelta en la boca del mortero y la mecha queda afuera.
@@ -106,5 +106,5 @@ Nada de esto está verificado: no hubo un Quest conectado.
 - FPS reales en Quest 2 y 3 (sobre todo a medianoche con la mesa entera prendida), 72 Hz y foveado.
 - Escala, altura de la mesa, cartel de inicio y distancia al reloj.
 - Agarrar, tirar, clavar la candela, colgar la batería, meter la bomba en el mortero y prender mechas bajas.
-- Comodidad: destellos, caminar con el stick, volumen.
+- Comodidad: destellos, caminar y girar con el stick (no hay viñeta que tape los bordes), volumen.
 - Si se parece al recuerdo.

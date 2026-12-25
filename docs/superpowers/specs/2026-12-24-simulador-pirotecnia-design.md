@@ -79,13 +79,13 @@ La lista de nueve tipos es de **[Matías]**. Las variantes y los números son **
 - **El fuego contagia:** cualquier llama, chispa cercana o explosión prende otras mechas. Si caen chispas en la mesa, vuela la mesa entera.
 - **Física:** todo se puede tirar, voltear o apuntar. Una torta caída dispara de costado, un mortero volcado tira al ras, una cañita suelta en el piso sale para cualquier lado. Lo que choca rebota o estalla.
 - **Si te explota en la mano o al lado:** fogonazo, vibración fuerte, zumbido y sonido tapado unos segundos. Sin muerte ni reinicio.
-- **Moverse:** stick y teletransporte del template, en una cuadra de unos 100 m.
+- **Moverse:** con los sticks, en una cuadra de unos 100 m: caminar y girar (90°/s) continuos, sin teletransporte, sin giro por pasos y sin viñeta que recorte el campo visual.
 - **Reordenar:** un botón físico no hace falta; mantener apretado el botón de menú 2 s repone la mesa y limpia la calle.
 
 ## Escena **[Propuesta]**
 
 - Pueblo de casas bajas, calle ancha, veredas con tierra y pasto, álamos al fondo, cielo muy estrellado. Es una evocación, no una réplica.
-- Alumbrado naranja espaciado, luces navideñas en algunos frentes, mesa con sidra y pan dulce, un auto estacionado con alarma, un perro que ladra y se esconde.
+- Alumbrado naranja espaciado, luces navideñas en algunos frentes, mesa con sidra y pan dulce, un auto estacionado, un perro que ladra y se esconde.
 - **8 a 10 personas:** en reposera, charlando, chicos con estrellitas. Miran el cielo, señalan, se tapan los oídos y corren si algo les cae cerca.
 - **Reloj:** arranca 23:57. A las doce se escuchan los gritos y todo el pueblo tira a la vez, sobre los techos; después baja y queda salpicado. Podés tirar desde el principio.
 
