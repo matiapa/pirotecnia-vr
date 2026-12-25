@@ -1,0 +1,128 @@
+using System.Diagnostics;
+using System.IO;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace Pirotecnia.Tests
+{
+    public class SceneTests
+    {
+        const string ScenePath = "Assets/Pirotecnia/Scenes/Nochebuena.unity";
+        Scene scene;
+
+        [OneTimeSetUp]
+        public void Open()
+        {
+            Assert.IsTrue(File.Exists(ScenePath), "falta la escena: correr SceneBuilder.BuildAll");
+            scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        }
+
+        [OneTimeTearDown]
+        public void Close() => EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+        static int Count<T>() where T : Object => Object.FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
+
+        [Test]
+        public void TieneLoQueTieneQueTener()
+        {
+            Assert.AreEqual(1, Count<Unity.XR.CoreUtils.XROrigin>());
+            Assert.AreEqual(1, Count<SupplyTable>());
+            Assert.AreEqual(9, Count<Villager>());
+            Assert.AreEqual(1, Count<SkyFx>());
+            Assert.AreEqual(1, Count<SoundField>());
+            Assert.AreEqual(1, Count<AudioListener>());
+            Assert.AreEqual(1, Count<Camera>());
+            Assert.AreEqual(1, Count<NochebuenaClock>());
+            Assert.AreEqual(1, Count<TownFireworks>());
+            Assert.AreEqual(1, Count<StartNotice>());
+            Assert.That(Count<Hook>(), Is.InRange(2, 3));
+        }
+
+        [Test]
+        public void NoHayScriptsFaltantes()
+        {
+            foreach (var root in scene.GetRootGameObjects())
+                foreach (var t in root.GetComponentsInChildren<Transform>(true))
+                    Assert.AreEqual(0, GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(t.gameObject), t.name);
+        }
+
+        [Test]
+        public void LaMesaEstaCompletaYLasMechasNoSeTocan()
+        {
+            var table = Object.FindAnyObjectByType<SupplyTable>();
+            Assert.AreEqual(table.prefabs.Length, table.slots.Length);
+            var names = new System.Collections.Generic.List<string>();
+            var tips = new System.Collections.Generic.List<Vector3>();
+            foreach (var (prefab, i) in System.Linq.Enumerable.Select(table.prefabs, (p, i) => (p, i)))
+            {
+                Assert.IsNotNull(prefab, "lugar " + i);
+                names.Add(prefab.name);
+                var fuse = prefab.GetComponentInChildren<Fuse>();
+                if (fuse == null) continue;
+                var at = fuse.tip != null ? fuse.tip.position : fuse.transform.position;
+                var slot = table.slots[i];
+                tips.Add(slot.position + slot.rotation * at);
+            }
+            foreach (var bomb in Pirotecnia.EditorTools.PrefabBuilder.BombNames) CollectionAssert.Contains(names, "Bomba_" + bomb);
+            foreach (var cake in Pirotecnia.EditorTools.CatalogBuilder.CakeNames) CollectionAssert.Contains(names, cake);
+            foreach (var other in new[] { "Candela", "Canita", "Estrellita", "Bengala", "Volcan", "Bateria", "Petardo", "Mortero" })
+                CollectionAssert.Contains(names, other);
+            for (int a = 0; a < tips.Count; a++)
+                for (int b = a + 1; b < tips.Count; b++)
+                    Assert.Greater(Vector3.Distance(tips[a], tips[b]), .02f, $"mechas {a} y {b}");
+        }
+
+        [Test]
+        public void ElMundoEntraEnLosTopes()
+        {
+            var table = Object.FindAnyObjectByType<SupplyTable>();
+            int draws = 0, triangles = 0;
+            foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None)) Add(r, ref draws, ref triangles);
+            int withDraws = draws, withTriangles = triangles;
+            foreach (var prefab in table.prefabs)
+                foreach (var r in prefab.GetComponentsInChildren<Renderer>()) Add(r, ref withDraws, ref withTriangles);
+            UnityEngine.Debug.Log($"TOPES sin mesa: {draws} draws, {triangles} tris; con mesa: {withDraws} draws, {withTriangles} tris");
+            TestContext.WriteLine($"sin mesa: {draws} draws, {triangles} tris; con mesa: {withDraws} draws, {withTriangles} tris");
+            File.WriteAllText("Logs/topes.txt", $"sin mesa: {draws} draws, {triangles} tris; con mesa: {withDraws} draws, {withTriangles} tris\n");
+            Assert.LessOrEqual(draws, 120);
+            Assert.LessOrEqual(triangles, 250000);
+        }
+
+        static void Add(Renderer r, ref int draws, ref int triangles)
+        {
+            if (!r.enabled || r is ParticleSystemRenderer) return;
+            Mesh mesh = r is SkinnedMeshRenderer skin ? skin.sharedMesh
+                : r.TryGetComponent(out MeshFilter filter) ? filter.sharedMesh : null;
+            draws += r.sharedMaterials.Length;
+            if (mesh == null) return;
+            for (int i = 0; i < mesh.subMeshCount; i++) triangles += (int)mesh.GetIndexCount(i) / 3;
+        }
+
+        [Test]
+        public void NingunaMallaTieneLimitesRotos()
+        {
+            // Un solo vértice NaN hace que Unity descarte la malla entera, sin error.
+            foreach (var filter in Object.FindObjectsByType<MeshFilter>(FindObjectsSortMode.None))
+            {
+                if (filter.sharedMesh == null) continue;
+                var bounds = filter.sharedMesh.bounds;
+                Assert.That(float.IsFinite(bounds.center.sqrMagnitude + bounds.extents.sqrMagnitude), Is.True,
+                    filter.name + " / " + filter.sharedMesh.name);
+            }
+        }
+
+        [Test]
+        public void NochebuenaEsLaPrimeraYSampleSceneNoSeToco()
+        {
+            var scenes = EditorBuildSettings.scenes;
+            Assert.AreEqual(ScenePath, scenes[0].path);
+            foreach (var s in scenes) Assert.IsFalse(s.path.EndsWith("SampleScene.unity"));
+            var git = Process.Start(new ProcessStartInfo("git", "diff --quiet HEAD -- Assets/Scenes") { UseShellExecute = false });
+            git.WaitForExit();
+            Assert.AreEqual(0, git.ExitCode);
+        }
+    }
+}

@@ -3,6 +3,7 @@ using System.IO;
 using System.Reflection;
 using Pirotecnia;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 
 namespace Pirotecnia.EditorTools
@@ -152,7 +153,129 @@ namespace Pirotecnia.EditorTools
             Debug.Log("Capturas en " + Folder);
         }
 
-        static void Shot(string file, Vector3 eye, Vector3 at, float fov, int width, int height)
+        /// <summary>
+        /// captures/calle-*.png: la escena a la altura de los ojos. La mesa se llena como en el juego y la gente
+        /// se posa a mano, porque en edición no corre nada.
+        /// </summary>
+        public static void Street()
+        {
+            Directory.CreateDirectory(Folder);
+            EditorSceneManager.OpenScene(SceneBuilder.ScenePath, OpenSceneMode.Single);
+            var table = Object.FindAnyObjectByType<SupplyTable>();
+            for (int i = 0; i < table.prefabs.Length; i++)
+            {
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(table.prefabs[i]);
+                go.transform.SetPositionAndRotation(table.slots[i].position, table.slots[i].rotation);
+                Dress(go);
+            }
+            // El encendedor va al cinturón recién en juego: en las fotos flotaría.
+            Object.FindAnyObjectByType<Lighter>().gameObject.SetActive(false);
+            // Los controles y punteros del rig quedan en el origen hasta que haya visor.
+            foreach (var renderer in Object.FindAnyObjectByType<Unity.XR.CoreUtils.XROrigin>().GetComponentsInChildren<Renderer>())
+                renderer.enabled = false;
+            Object.FindAnyObjectByType<Lamps>().Publish();
+            Object.FindAnyObjectByType<NochebuenaClock>().Show();
+            var notice = Object.FindAnyObjectByType<StartNotice>(FindObjectsInactive.Include).gameObject;
+            var sky = Object.FindAnyObjectByType<SkyFx>();
+            var villagers = Object.FindObjectsByType<Villager>(FindObjectsSortMode.None);
+            var sparklers = Object.FindObjectsByType<DecorSparkler>(FindObjectsSortMode.None);
+            Shader.SetGlobalVectorArray("_FlashPos", new Vector4[4]);
+            Shader.SetGlobalVectorArray("_FlashColor", new Vector4[4]);
+
+            // En edición no pasa el cuadro: sin esto las mallas con huesos quedan con la pose de la primera foto.
+            foreach (var skin in Object.FindObjectsByType<SkinnedMeshRenderer>(FindObjectsSortMode.None))
+                skin.forceMatrixRecalculationPerRender = true;
+
+            void Pose(Villager.Mood mood, Vector3? look = null, float cheer = 0f)
+            {
+                foreach (var v in villagers)
+                    v.Pose(3f, mood, look ?? v.attention, cheer);
+                foreach (var s in sparklers) Light(s);
+            }
+
+            void View(string name, Vector3 eye, Vector3 at, float fov = 68f, System.Action<Camera> extra = null) =>
+                Shot($"calle-{name}.png", eye, at, fov, 1600, 1000, extra);
+
+            Pose(Villager.Mood.Idle);
+            notice.SetActive(true);
+            View("inicio", new Vector3(0f, 1.65f, -6.6f), new Vector3(0f, 1.45f, -4.6f), 75f);
+            notice.SetActive(false);
+            View("frente-jugador", new Vector3(0f, 1.65f, -6.6f), new Vector3(0f, 1.5f, 0f), 80f);
+            View("mesa", new Vector3(0f, 1.65f, -6.45f), new Vector3(0f, .82f, -5.55f), 72f);
+            View("mesa-izquierda", new Vector3(-.6f, 1.45f, -6.2f), new Vector3(-.65f, .8f, -5.6f), 52f);
+            View("mesa-derecha", new Vector3(.6f, 1.45f, -6.2f), new Vector3(.62f, .8f, -5.6f), 52f);
+            View("este", new Vector3(-6f, 1.65f, -3.2f), new Vector3(6f, 1.9f, -1f));
+            View("oeste", new Vector3(8f, 1.65f, -2.8f), new Vector3(-6f, 1.9f, -1.5f));
+            View("familia", new Vector3(-2.7f, 1.65f, -5.1f), new Vector3(-4.9f, .95f, -7.2f), 68f);
+            View("familia-cerca", new Vector3(-4.6f, 1.65f, -4.6f), new Vector3(-4.9f, 1f, -7f), 55f);
+            View("derecha", new Vector3(.4f, 1.65f, -5f), new Vector3(3f, 1f, -6.6f), 65f);
+            View("vecinos", new Vector3(-.4f, 1.65f, 2.6f), new Vector3(-1.1f, 1.1f, 5.8f), 60f);
+            View("frente-luces", new Vector3(-.5f, 1.65f, -1.5f), new Vector3(1.5f, 2f, 9f), 75f);
+            View("auto-perro", new Vector3(2.2f, 1.65f, -1.2f), new Vector3(5f, .4f, -4.2f), 60f);
+            View("cuadra", new Vector3(-16f, 7f, -7f), new Vector3(4f, 0f, 1f), 65f);
+
+            var burst = new Vector3(-5f, 17f, 14f);
+            Pose(Villager.Mood.LookUp, burst);
+            Flashes((burst, new Color(1f, .25f, .18f), 2.4f, 40f));
+            View("estallido", new Vector3(1.8f, 1.65f, -6.8f), new Vector3(-3f, 5f, 4f), 85f, cam =>
+                sky.RenderAt(CatalogBuilder.Load("Peonia"), burst, .9f, 3, cam));
+
+            var a1 = new Vector3(-12f, 22f, 20f);
+            var a2 = new Vector3(10f, 30f, 34f);
+            var a3 = new Vector3(2f, 17f, 16f);
+            Pose(Villager.Mood.Idle, a3, 100000f);
+            Flashes((a1, new Color(.3f, 1f, .4f), 1.1f, 34f), (a3, new Color(1f, .75f, .35f), 1.3f, 30f));
+            Object.FindAnyObjectByType<NochebuenaClock>().Advance(180f);
+            Object.FindAnyObjectByType<NochebuenaClock>().Show();
+            System.Action<Camera> volley = cam =>
+            {
+                sky.RenderAt(CatalogBuilder.Load("Peonia"), a1, 1f, 5, cam);
+                sky.RenderAt(CatalogBuilder.Load("Crisantemo"), a2, 1.3f, 8, cam);
+                sky.RenderAt(CatalogBuilder.Load("Palmera"), a3, 1.1f, 9, cam);
+                sky.RenderAt(CatalogBuilder.Load("Anillo"), new Vector3(-50f, 55f, 120f), .8f, 2, cam);
+                sky.RenderAt(CatalogBuilder.Load("Sauce"), new Vector3(60f, 60f, 130f), 2f, 4, cam);
+                sky.RenderAt(CatalogBuilder.Load("Estrobo"), new Vector3(-90f, 45f, 90f), 1.2f, 6, cam);
+                sky.RenderAt(CatalogBuilder.Load("Cracker"), new Vector3(25f, 70f, 170f), 1.4f, 7, cam);
+            };
+            View("medianoche", new Vector3(-1.2f, 1.65f, -3.3f), new Vector3(-3.6f, 2.2f, -7f), 82f, volley);
+            View("medianoche-cielo", new Vector3(1f, 1.65f, -7.6f), new Vector3(-1f, 6.5f, 4f), 85f, volley);
+            Shader.SetGlobalVectorArray("_FlashPos", new Vector4[4]);
+            Shader.SetGlobalVectorArray("_FlashColor", new Vector4[4]);
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            Debug.Log("Capturas en " + Folder);
+        }
+
+        /// <summary>Arma lo que en el juego se arma al despertar: la vara y el cordón de la mecha.</summary>
+        static void Dress(GameObject go)
+        {
+            foreach (var flare in go.GetComponentsInChildren<HandFlare>()) flare.BuildRod();
+            foreach (var fuse in go.GetComponentsInChildren<Fuse>())
+                typeof(Fuse).GetMethod("Setup", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(fuse, null);
+        }
+
+        static void Light(DecorSparkler sparkler)
+        {
+            if (sparkler.transform.childCount == 0)
+                typeof(DecorSparkler).GetMethod("Start", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(sparkler, null);
+            foreach (var system in sparkler.GetComponentsInChildren<ParticleSystem>()) system.Simulate(.4f, false, true);
+        }
+
+        static void Flashes(params (Vector3 pos, Color color, float power, float range)[] lights)
+        {
+            var pos = new Vector4[4];
+            var color = new Vector4[4];
+            for (int i = 0; i < lights.Length && i < 4; i++)
+            {
+                var (p, c, power, range) = lights[i];
+                var linear = c.linear * (power * .6f);
+                pos[i] = new Vector4(p.x, p.y, p.z, 1f / (range * range));
+                color[i] = new Vector4(linear.r, linear.g, linear.b, 0f);
+            }
+            Shader.SetGlobalVectorArray("_FlashPos", pos);
+            Shader.SetGlobalVectorArray("_FlashColor", color);
+        }
+
+        static void Shot(string file, Vector3 eye, Vector3 at, float fov, int width, int height, System.Action<Camera> extra = null)
         {
             var target = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB)
                 { antiAliasing = 4 };
@@ -166,6 +289,12 @@ namespace Pirotecnia.EditorTools
             camera.targetTexture = target;
             go.transform.position = eye;
             go.transform.LookAt(at);
+            if (file.StartsWith("calle-"))
+            {
+                camera.clearFlags = CameraClearFlags.Skybox;
+                camera.farClipPlane = 800f;
+            }
+            extra?.Invoke(camera);
             camera.Render();
             var previous = RenderTexture.active;
             RenderTexture.active = target;
