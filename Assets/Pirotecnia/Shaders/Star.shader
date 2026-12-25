@@ -116,6 +116,13 @@ Shader "Pirotecnia/Star"
                 return lowest;
             }
 
+            // De cerca, lo pensado para verse a decenas de metros tapaba la pantalla entera: por debajo de `from` metros
+            // conserva el tamaño en pantalla que tiene a esa distancia. Más lejos no cambia nada.
+            float Near(float3 p, float from)
+            {
+                return clamp(distance(p, _WorldSpaceCameraPos) / from, 0.04, 1.0);
+            }
+
             float3 Billboard(float3 p, float2 corner, float radius)
             {
                 return p + (UNITY_MATRIX_V[0].xyz * corner.x + UNITY_MATRIX_V[1].xyz * corner.y) * radius;
@@ -173,7 +180,7 @@ Shader "Pirotecnia/Star"
                     float radius = _Size * (0.85 + 0.3 * r4);
                     if (_StrobeHz > 0) radius *= 1.35;
                     if (_Carrier > 0.5) radius *= 1.45;
-                    radius = MinRadius(p, radius, bright);
+                    radius = MinRadius(p, radius * Near(p, 30.0), bright);
                     o.color = StarColor(tn, v.flags.x) * bright;
                     o.coreKind.x = (0.25 + 0.6 * saturate(1.0 - t / 0.45) + (_StrobeHz > 0 ? 0.35 : 0)) * bright;
                     p = Billboard(p, v.part.yz, radius);
@@ -206,7 +213,7 @@ Shader "Pirotecnia/Star"
                         width *= 1.0 - 0.5 * near;
                         bright *= 1.0 - 0.3 * near;
                     }
-                    width = MinRadius(p, width, bright);
+                    width = MinRadius(p, width * Near(p, 30.0), bright);
                     // En las ramas (palmera) la estela queda dorada: el otro color es sólo la punta.
                     o.color = StarColor(_Branch > 0.5 ? 0.0 : ts / s.life, v.flags.x) * bright;
                     o.coreKind.x = saturate(1.0 - u * 4.0) * saturate(1.0 - t / 0.5) * bright * 0.5;
@@ -240,7 +247,7 @@ Shader "Pirotecnia/Star"
                     float radius = _Size * _SparkSize * (1.0 - 0.5 * k);
                     // La rama se afina hacia el origen.
                     if (_Branch > 0.5) radius *= 0.35 + 0.9 * v.part.x;
-                    radius = MinRadius(pNow, radius, bright);
+                    radius = MinRadius(pNow, radius * Near(pNow, 30.0), bright);
                     float3 along = pNow - pPrev;
                     float len = length(along);
                     float3 axis = len > 1e-4 ? along / len : UNITY_MATRIX_V[1].xyz;
@@ -284,7 +291,7 @@ Shader "Pirotecnia/Star"
                     float age = t - when;
                     if (age < 0 || age > 0.15) return o;
                     bright = 1.0 - age / 0.15;
-                    size = MinRadius(p, size, bright);
+                    size = MinRadius(p, size * Near(p, 30.0), bright);
                     o.color = lerp(_ColorB.rgb, float3(1, 0.85, 0.6), 0.35) * bright;
                     o.coreKind.x = bright;
                     p = Billboard(p, v.part.yz, size);
@@ -295,7 +302,7 @@ Shader "Pirotecnia/Star"
                     bright = exp(-t * 11.0) * saturate((0.45 - t) / 0.2);
                     o.color = lerp(_FlashTint.rgb, float3(1, 1, 1), 0.35) * bright;
                     o.coreKind.x = saturate(1.0 - t / 0.1) * 0.8;
-                    p = Billboard(s.origin, v.part.yz, _FlashSize * saturate(0.35 + t * 6.0));
+                    p = Billboard(s.origin, v.part.yz, _FlashSize * Near(s.origin, 45.0) * saturate(0.35 + t * 6.0));
                 }
 
                 o.positionCS = TransformWorldToHClip(p);

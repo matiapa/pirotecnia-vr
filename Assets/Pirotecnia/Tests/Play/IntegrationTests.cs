@@ -326,6 +326,50 @@ namespace Pirotecnia.Tests
             AssertNoErrors();
         }
 
+        /// <summary>Qué parte de la pantalla se aclara mucho con un estallido visto desde esa distancia.</summary>
+        static IEnumerator Covered(float distance, Action<float> result)
+        {
+            const int Size = 256;
+            var cam = Camera.main;
+            var target = new RenderTexture(Size, Size, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            cam.targetTexture = target;
+            var eye = cam.gameObject.AddComponent<Photographer>();
+            eye.cam = cam;
+            cam.transform.position = new Vector3(0f, 1.65f, -6.6f);
+            cam.transform.LookAt(cam.transform.position + new Vector3(0f, 1f, 1f));
+            IEnumerator Shoot()
+            {
+                eye.wanted = true;
+                while (eye.wanted) yield return null;
+            }
+            yield return Shoot();
+            var before = eye.shot;
+            var effect = Find<TownFireworks>().effects.OrderByDescending(e => e.starSize).First();
+            SkyFx.Instance.Burst(effect, cam.transform.position + cam.transform.forward * distance, Vector3.zero, 3, FireOwner.Player);
+            yield return Seconds(.6f);
+            yield return Shoot();
+            int bright = 0;
+            for (int i = 0; i < before.Length; i++)
+                if (eye.shot[i].r + eye.shot[i].g + eye.shot[i].b - before[i].r - before[i].g - before[i].b > 150) bright++;
+            Object.Destroy(eye);
+            cam.targetTexture = null;
+            Object.Destroy(target);
+            result((float)bright / before.Length);
+        }
+
+        /// <summary>Con la mesa prendida revientan cosas al lado de la cara: no pueden taparlo todo.</summary>
+        [UnityTest]
+        public IEnumerator UnEstallidoCercaNoTapaLaPantalla()
+        {
+            Find<StartNotice>().Close();
+            yield return Seconds(1f);
+            float near = 0f;
+            yield return Covered(8f, f => near = f);
+            Debug.Log($"[test] cubierto a 8 m: {near:P1}");
+            // Sin el recorte por cercanía tapaba un tercio; las estrellas solas llenan bastante menos.
+            Assert.Less(near, .2f);
+        }
+
         /// <summary>Los Update de todo lo propio que está vivo en la escena.</summary>
         static List<(string name, Action run)> OwnUpdates()
         {
