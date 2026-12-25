@@ -294,8 +294,8 @@ namespace Pirotecnia.EditorTools
                     kit.Disc(at, Vector3.up, radius, 8, Cardboard, radius * .72f);
                     kit.Disc(at + Vector3.down * .0003f, Vector3.up, radius * .72f, 8, Dark);
                 }
-            // Faja de papel donde sale la mecha.
-            kit.Box(new Vector3(width * .5f + .0012f, height * .62f, 0f), new Vector3(.002f, .03f, .04f), Gold);
+            // Faja de papel donde sale la mecha: arriba y a la derecha del frente, para quien está ante la mesa.
+            kit.Box(new Vector3(width * .5f - .022f, height - .012f, -depth * .5f - .0012f), new Vector3(.03f, .022f, .002f), Gold);
             Part(go.transform, "modelo", kit, name.ToLowerInvariant());
             AddBox(go, new Vector3(0f, height * .5f, 0f), new Vector3(width + .006f, height, depth + .006f));
             var launcher = go.AddComponent<TubeLauncher>();
@@ -303,8 +303,8 @@ namespace Pirotecnia.EditorTools
             launcher.tail = CatalogBuilder.Load("Peonia").rising;
             launcher.mouthHeight = height + .005f;
             launcher.mouthArea = new Vector2(width * .9f, depth * .9f);
-            launcher.fuse = AddFuse(go.transform, new Vector3(width * .5f + .003f, height * .62f, 0f),
-                new Vector3(.04f, -.012f, 0f), 5f);
+            launcher.fuse = AddFuse(go.transform, new Vector3(width * .5f - .022f, height - .008f, -depth * .5f - .003f),
+                new Vector3(.002f, .02f, -.054f), 5f);
             Save(go);
         }
 

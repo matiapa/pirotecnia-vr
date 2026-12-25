@@ -370,6 +370,72 @@ namespace Pirotecnia.Tests
             Assert.Less(near, .2f);
         }
 
+        [UnityTest]
+        public IEnumerator LasMechasDeLasTortasEstanSueltasYNoPrendenAOtra()
+        {
+            Find<StartNotice>().Close();
+            yield return Seconds(.5f);
+            var all = Firework.Live.ToArray().Select(f => f.GetComponentInChildren<Fuse>()).Where(f => f != null).ToArray();
+            var cakes = Firework.Live.Where(f => f.name.StartsWith("Torta_")).Select(f => f.GetComponentInChildren<Fuse>()).ToArray();
+            Assert.AreEqual(6, cakes.Length);
+            foreach (var fuse in cakes)
+            {
+                // Hacia quien está frente a la mesa (-z), por delante de la caja.
+                var box = fuse.GetComponentInParent<TubeLauncher>().GetComponent<BoxCollider>().bounds;
+                Assert.Less(fuse.TipPosition.z, box.min.z - .02f, fuse.transform.parent.name + ": la punta no sale al frente");
+                foreach (var other in all.Where(o => o != fuse))
+                    Assert.GreaterOrEqual(Vector3.Distance(fuse.TipPosition, other.TipPosition), .05f,
+                        fuse.transform.parent.name + " / " + other.transform.parent.name);
+            }
+            var lighter = Find<Lighter>();
+            var hand = Grab(lighter);
+            yield return Seconds(.3f);
+            var lit = new List<Fuse>();
+            foreach (var fuse in cakes)
+            {
+                yield return LightWith(hand, lighter, fuse, 0f);
+                lit.Add(fuse);
+                Assert.IsEmpty(all.Where(o => o.Lit && !lit.Contains(o) && !cakes.Contains(o)).Select(o => o.transform.parent.name).ToArray());
+                if (lit.Count == 1) Assert.AreEqual(1, all.Count(o => o.Lit), "prendió otra además de la elegida");
+                hand.transform.position += new Vector3(0f, .4f, -.3f);
+            }
+            AssertNoErrors();
+            Object.Destroy(hand.gameObject);
+        }
+
+        [UnityTest]
+        public IEnumerator UnaTortaDejaHumo()
+        {
+            Find<StartNotice>().Close();
+            yield return Seconds(1f);
+            // La de perlas no estalla: el humo es el de la torta.
+            var cake = Cake("Torta_Perlas");
+            int before = SkyFx.Instance.SmokeCount;
+            cake.GetComponentInChildren<Fuse>().Light();
+            for (float t = 0f; t < 20f && cake.Shots < 2; t += Dt) yield return null;
+            yield return null;
+            Assert.Greater(SkyFx.Instance.SmokeCount, before);
+        }
+
+        [UnityTest]
+        public IEnumerator AMedianocheHayBrumaEnLaCalleSinPasarLosTopes()
+        {
+            Find<StartNotice>().Close();
+            yield return Seconds(2f);
+            Assert.AreEqual(0, SkyFx.Instance.HazeCount, "antes de las doce no hay bruma");
+            NochebuenaClock.Instance.Advance(NochebuenaClock.Instance.secondsToMidnight);
+            int most = 0;
+            for (int i = 0; i < 1800; i++)
+            {
+                yield return null;
+                most = Mathf.Max(most, SkyFx.Instance.SmokeCount);
+            }
+            Assert.GreaterOrEqual(SkyFx.Instance.HazeCount, 3);
+            Assert.LessOrEqual(SkyFx.Instance.HazeCount, SkyFx.MaxHaze);
+            Assert.LessOrEqual(most, SkyFx.MaxPuffs);
+            AssertNoErrors();
+        }
+
         /// <summary>Los Update de todo lo propio que está vivo en la escena.</summary>
         static List<(string name, Action run)> OwnUpdates()
         {
