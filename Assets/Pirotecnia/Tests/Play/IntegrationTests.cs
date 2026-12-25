@@ -106,10 +106,14 @@ namespace Pirotecnia.Tests
             Assert.AreEqual(0, sky.RejectedPlayer, "estallidos del jugador rechazados");
             Assert.AreEqual(0, Projectile.RejectedPlayer, "tiros del jugador rechazados");
 
-            // La torta más larga tira 55 s: la mesa termina de reponerse cuando todo se apagó.
-            for (float t = 0f; t < 60f && Firework.Live.Any(f => f.Current == Firework.State.Active
-                || f.Current == Firework.State.Fusing); t += Dt) yield return null;
-            yield return Seconds(table.restockSeconds + 2f);
+            // Lo repuesto al lado de algo que arde se vuelve a prender: hay que esperar a que se corte la cadena de
+            // verdad, no un tiempo fijo. Recién ahí la mesa termina de reponerse (con ordenar lo olvidado incluido).
+            bool Burning() => Firework.Live.Any(f => f.Current == Firework.State.Active || f.Current == Firework.State.Fusing);
+            float waited = 0f;
+            for (; waited < 300f && Burning(); waited += Dt) yield return null;
+            Debug.Log($"[test] la cadena duró {waited:0} s más");
+            Assert.IsFalse(Burning(), "la cadena no se corta nunca");
+            yield return Seconds(table.restockSeconds * 3f + 2f);
             AssertNoErrors();
 
             var missing = new List<string>();

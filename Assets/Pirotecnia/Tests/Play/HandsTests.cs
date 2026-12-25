@@ -218,6 +218,40 @@ namespace Pirotecnia.Tests
             Assert.AreEqual(4, All().Length, "el vecino quieto en su lugar no tiene que bloquear");
         }
 
+        [UnityTest]
+        public IEnumerator AlgoOlvidadoSobreUnLugarNoLoDejaVacioParaSiempre()
+        {
+            var table = MakeTable();
+            table.restockSeconds = .5f;
+            yield return Wait(.1f);
+            Move(All()[0], new Vector3(2f, 1f, 0f));
+            // Lo que queda así: algo sin usar, quieto, caído a 10 cm del lugar (un vecino corrido por un estallido).
+            var forgotten = MakeFirework(table.slots[0].position + new Vector3(-.1f, 0f, 0f));
+            yield return Wait(1f);
+            Assert.IsTrue(forgotten != null, "le da tiempo antes de ordenar");
+            yield return Wait(1f);
+            Assert.IsTrue(forgotten == null, "el lugar quedó trabado");
+            Assert.IsNotNull(At(table.slots[0].position), "no repuso");
+        }
+
+        [UnityTest]
+        public IEnumerator LoQueEstaEnLaManoOPrendidoSobreElLugarNoSeOrdena()
+        {
+            var table = MakeTable();
+            table.restockSeconds = .5f;
+            yield return Wait(.1f);
+            Move(All()[0], new Vector3(2f, 1f, 0f));
+            var held = MakeFirework(table.slots[0].position);
+            var lit = MakeFirework(table.slots[0].position + new Vector3(-.1f, 0f, 0f), 30f);
+            var hand = MakeHand(held.transform.position);
+            yield return null;
+            Grab(hand, held);
+            lit.GetComponentInChildren<Fuse>().Light();
+            yield return Wait(3f);
+            Assert.IsTrue(held != null && lit != null);
+            Assert.AreEqual(3, All().Length);
+        }
+
         static TestFirework At(Vector3 pos)
         {
             foreach (var f in All()) if (Vector3.Distance(f.transform.position, pos) < .02f) return f;

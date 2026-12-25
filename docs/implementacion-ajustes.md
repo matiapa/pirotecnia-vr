@@ -36,3 +36,15 @@
 ## Dudas
 - En el visor hay que ver el mareo sin viñeta y si 90°/s se siente bien.
 - Con un objeto agarrado de lejos con el rayo, el stick sigue manipulando el objeto y no gira ni camina (como antes).
+
+## Segunda tanda
+
+### Mesa: lugar que quedaba sin reponer (el intermitente)
+- Diagnóstico (con `TodaLaMesaPrendidaALaMedianoche` instrumentado): dos causas.
+  1. Del juego: algo sin usar y quieto (bomba vecina corrida por un estallido, estrellita suelta) quedaba a menos de
+     15 cm de un lugar. No cuenta como vecino (está a más de 10 cm del suyo) ni como resto: el lugar no se reponía nunca.
+  2. Del test: la cadena de reposiciones que se vuelven a prender dura a veces más de los 60 s que esperaba.
+- Arreglo: `SupplyTable`, trabado 3 veces el tiempo de reposición (12 s), saca lo olvidado (sin usar, quieto, sin mano,
+  soporte ni tubo) y repone. El test espera a que no arda nada (tope 300 s, con assert).
+- Rojo: `HandsTests.AlgoOlvidadoSobreUnLugarNoLoDejaVacioParaSiempre`. Verde: `HandsTests` 16/16 y el de integración
+  4 de 4 corridas (la cadena duró 173, 0, 0 y 112 s de más).

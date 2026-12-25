@@ -12,6 +12,8 @@ namespace Pirotecnia
     public sealed class SupplyTable : MonoBehaviour
     {
         const float Away = .6f, Clear = .15f, InPlace = .1f;
+        /// <summary>Trabado este tanto de reposiciones, se ordena lo que quedó olvidado encima del lugar.</summary>
+        const float TidyAfter = 3f, Still = .05f;
 
         /// <summary>Sin usar y dejados por ahí, como mucho.</summary>
         public const int MaxLoose = 40;
@@ -81,7 +83,8 @@ namespace Pirotecnia
                     continue;
                 }
                 places[i].wait += Time.deltaTime;
-                if (places[i].wait >= restockSeconds - 1e-3f && TryClear(i)) Spawn(i);
+                if (places[i].wait >= restockSeconds - 1e-3f
+                    && TryClear(i, places[i].wait >= restockSeconds * TidyAfter)) Spawn(i);
             }
         }
 
@@ -137,16 +140,17 @@ namespace Pirotecnia
 
         /// <summary>
         /// Deja el lugar libre para reponer, o devuelve false sin borrar nada si hay algo que respetar:
-        /// aparecer encima haría explotar la física.
+        /// aparecer encima haría explotar la física. Con tidy, además, saca lo que quedó olvidado ahí sin usar (un
+        /// vecino corrido por un estallido): si no, el lugar no se repone nunca más.
         /// </summary>
-        bool TryClear(int slot)
+        bool TryClear(int slot, bool tidy = false)
         {
             var pos = slots[slot].position;
             remains.Clear();
             var live = Firework.Live;
             for (int i = 0; i < live.Count; i++)
                 if ((live[i].transform.position - pos).sqrMagnitude < Clear * Clear && !IsNeighbour(live[i].gameObject, slot)
-                    && !IsOldRemain(live[i]))
+                    && !IsOldRemain(live[i]) && !(tidy && IsForgotten(live[i])))
                     return false;
 
             // Lo demás que sea suelto (el encendedor, partes largas de un artefacto).
@@ -158,7 +162,7 @@ namespace Pirotecnia
                 found[i] = null;
                 if (blocked || body == null || body.isKinematic || IsNeighbour(body.gameObject, slot)) continue;
                 var firework = body.GetComponentInParent<Firework>();
-                blocked = firework == null || !IsOldRemain(firework);
+                blocked = firework == null || (!IsOldRemain(firework) && !(tidy && IsForgotten(firework)));
             }
             if (blocked) return false;
 
@@ -171,6 +175,19 @@ namespace Pirotecnia
         bool IsOldRemain(Firework f)
         {
             if (f.Current != Firework.State.Spent || f.Held || Time.time - f.SpentAt < restockSeconds - 1e-3f) return false;
+            if (!remains.Contains(f)) remains.Add(f);
+            return true;
+        }
+
+        /// <summary>Sin usar, quieto y sin nada ni nadie que lo sostenga. Lo anota para sacarlo: la mesa da otro.</summary>
+        bool IsForgotten(Firework f)
+        {
+            if (f.Current != Firework.State.Idle || f is Mortar) return false;
+            if (f.TryGetComponent(out XRGrabInteractable grab) && grab.isSelected) return false;
+            if (f.TryGetComponent(out Perch perch) && perch.Fixed) return false;
+            if (f is MortarShell shell && shell.Tube != null) return false;
+            if (f.TryGetComponent(out Rigidbody body) && !body.isKinematic && body.linearVelocity.sqrMagnitude > Still * Still)
+                return false;
             if (!remains.Contains(f)) remains.Add(f);
             return true;
         }
