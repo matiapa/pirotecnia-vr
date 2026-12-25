@@ -213,10 +213,13 @@ Shader "Pirotecnia/Star"
                         width *= 1.0 - 0.5 * near;
                         bright *= 1.0 - 0.3 * near;
                     }
-                    width = MinRadius(p, width * Near(p, 30.0), bright);
+                    // De cerca, trazo fino de núcleo claro y no una barra: hasta unos pocos píxeles de ancho.
+                    float far = smoothstep(40.0, 60.0, distance(p, _WorldSpaceCameraPos));
+                    width = lerp(min(width, distance(p, _WorldSpaceCameraPos) * 0.0042), width, far);
+                    width = MinRadius(p, width, bright);
                     // En las ramas (palmera) la estela queda dorada: el otro color es sólo la punta.
                     o.color = StarColor(_Branch > 0.5 ? 0.0 : ts / s.life, v.flags.x) * bright;
-                    o.coreKind.x = saturate(1.0 - u * 4.0) * saturate(1.0 - t / 0.5) * bright * 0.5;
+                    o.coreKind.x = lerp((1.0 - u) * 0.6, saturate(1.0 - u * 4.0) * saturate(1.0 - t / 0.5) * 0.5, far) * bright;
                     p += SideOf(tangent, p) * (v.part.y * width);
                     // Las filas de las puntas se estiran un ancho: ahí el fragment redondea y apaga, sin corte recto.
                     if (u <= 0.0 || u >= 1.0) p += normalize(tangent + float3(0, 1e-5, 0)) * (u <= 0.0 ? width : -width);
@@ -239,15 +242,20 @@ Shader "Pirotecnia/Star"
                     float3 vel = jitter * _SparkSpread + starVel * _SparkInherit;
                     float3 fall = float3(0, -2.4, 0) + _Wind * 3.0;
                     float3 pNow = born + Ballistic(vel, 3.0, fall, age);
-                    float3 pPrev = born + Ballistic(vel, 3.0, fall, max(age - 0.07, 0));
+                    // De cerca (menos de 40 m) son brasas; de 60 en adelante, lo de siempre.
+                    float far = smoothstep(40.0, 60.0, distance(pNow, _WorldSpaceCameraPos));
+                    float3 pPrev = born + Ballistic(vel, 3.0, fall, max(age - lerp(0.022, 0.07, far), 0));
                     float k = age / lifeSpark;
                     // Las chispas titilan: es lo que da el aspecto de fuego y no de línea.
                     float flicker = 0.45 + 0.9 * step(0.45, Hash(floor(t * 22.0) + v.extra.x * 91.0));
-                    bright = _SparkBright * (1.0 - k) * flicker;
-                    float radius = _Size * _SparkSize * (1.0 - 0.5 * k);
+                    bright = _SparkBright * (1.0 - k) * flicker * lerp(2.6, 1.0, far);
+                    // De cerca el tamaño va en ángulo (unos pocos píxeles), se achican hasta casi nada y son desparejas.
+                    float ember = min(_Size * _SparkSize, distance(pNow, _WorldSpaceCameraPos) * 0.0022)
+                        * (1.0 - 0.7 * k) * (0.6 + 0.6 * frac(v.extra.w * 7.31));
+                    float radius = lerp(ember, _Size * _SparkSize * (1.0 - 0.5 * k), far);
                     // La rama se afina hacia el origen.
                     if (_Branch > 0.5) radius *= 0.35 + 0.9 * v.part.x;
-                    radius = MinRadius(pNow, radius * Near(pNow, 30.0), bright);
+                    radius = MinRadius(pNow, radius, bright);
                     float3 along = pNow - pPrev;
                     float len = length(along);
                     float3 axis = len > 1e-4 ? along / len : UNITY_MATRIX_V[1].xyz;
@@ -261,8 +269,12 @@ Shader "Pirotecnia/Star"
                     o.coreKind.z = stretch;
                     float tn = _Branch > 0.5 ? 0.0 : saturate(te / life);
                     float3 hot = _Carrier > 0.5 ? _ColorB.rgb : StarColor(tn, v.flags.x);
-                    o.color = hot * lerp(float3(1, 1, 1), float3(0.8, 0.45, 0.25), k * k) * bright;
-                    o.coreKind.x = saturate(1.0 - k * 5.0) * 0.35 * bright;
+                    float3 usual = hot * lerp(float3(1, 1, 1), float3(0.8, 0.45, 0.25), k * k);
+                    // Brasa: nace casi blanca, toma el color y se apaga en rojo oscuro.
+                    float3 glowing = lerp(float3(1.0, 0.93, 0.68), hot, saturate(k * 3.5));
+                    glowing = lerp(glowing, float3(0.6, 0.09, 0.02), smoothstep(0.5, 1.0, k));
+                    o.color = lerp(glowing, usual, far) * bright;
+                    o.coreKind.x = lerp(saturate(1.0 - k * 2.5) * 0.7, saturate(1.0 - k * 5.0) * 0.35, far) * bright;
                 }
                 else if (kind == KIND_CRACKLE)
                 {
