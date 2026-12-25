@@ -25,7 +25,7 @@ Revivir en VR una Navidad en Lamarque: estar en la calle de noche, agarrar pirot
 
 ## Qué lo arruinaría
 
-- Menús flotantes para elegir o botones para detonar: rompen la ilusión.
+- Menús flotantes para elegir o botones para detonar: rompen la ilusión. (Única excepción, pedida después: el menú de intensidad de los explosivos.)
 - Estallidos todos iguales con otro color.
 - Sonido simultáneo con la luz en algo que explota lejos.
 - Personas heridas. Hay desastre, no sangre: la gente salta, corre, se ríe y putea. **[Propuesta]**
@@ -81,13 +81,14 @@ La lista de nueve tipos es de **[Matías]**. Las variantes y los números son **
 - **Si te explota en la mano o al lado:** fogonazo, vibración fuerte, zumbido y sonido tapado unos segundos. Sin muerte ni reinicio.
 - **Moverse:** con los sticks, en una cuadra de unos 100 m: caminar y girar (90°/s) continuos, sin teletransporte, sin giro por pasos y sin viñeta que recorte el campo visual.
 - **Reordenar:** un botón físico no hace falta; mantener apretado el botón de menú 2 s repone la mesa y limpia la calle.
+- **Ayuda del mortero:** un cartel sobre la boca del tubo dice qué hacer en cada momento (poner una bomba, soltarla, prender y alejarse), con un aro en la boca y un brillo en la mecha. El texto no vuelve después del primer tiro.
 
 ## Escena **[Propuesta]**
 
 - Pueblo de casas bajas, calle ancha, veredas con tierra y pasto, álamos al fondo, cielo muy estrellado. Es una evocación, no una réplica.
-- Alumbrado naranja espaciado, luces navideñas en algunos frentes, mesa con sidra y pan dulce, un auto estacionado, un perro que ladra y se esconde.
+- Alumbrado naranja espaciado, luces navideñas en algunos frentes, mesa con sidra y pan dulce, un auto estacionado, un perro que se esconde.
 - **8 a 10 personas:** en reposera, charlando, chicos con estrellitas. Miran el cielo, señalan, se tapan los oídos y corren si algo les cae cerca.
-- **Reloj:** arranca 23:57. A las doce se escuchan los gritos y todo el pueblo tira a la vez, sobre los techos; después baja y queda salpicado. Podés tirar desde el principio.
+- **Reloj:** arranca 23:57. A las doce todo el pueblo tira a la vez, sobre los techos; después baja y queda salpicado. Podés tirar desde el principio.
 
 ## Cómo se ve y suena real
 
@@ -95,6 +96,9 @@ La lista de nueve tipos es de **[Matías]**. Las variantes y los números son **
 - **La luz pega en el mundo:** cada estallido tiñe calle, frentes y gente.
 - **Humo** que queda, deriva con el viento y se ilumina con el tiro siguiente.
 - **Sonido con distancia:** la luz llega antes; el estampido viaja a 340 m/s, con eco en las casas y graves que pierden brillo de lejos.
+- **Silbidos:** lo que tiran el mortero, las tortas y la candela (y algunos del pueblo) sube chiflando y se calla al abrir.
+- **Explosivos fuertes e intensidad:** cinco niveles (Suave, Como antes, Fuerte por defecto, Muy fuerte, Bestial) que cambian volumen, empujón, vibración y fogonazo de lo que explota; un limitador junto al oído evita que sature. Se eligen en un menú con un toque del botón de menú y quedan guardados.
+- **Sin voces ni ladridos:** la gente y el perro reaccionan en silencio.
 - **Variación:** ningún tiro repite exactamente ángulo, altura, tono ni volumen.
 
 ## Enfoques

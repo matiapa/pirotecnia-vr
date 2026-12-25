@@ -16,8 +16,17 @@ Aviso: tiene destellos fuertes y luces que parpadean.
 | Prender una mecha | Arrimá la llama a la punta y dejala medio segundo |
 | Moverte y girar | Sticks: izquierdo camina; derecho a los costados gira. Los dos son continuos, sin saltos |
 | Reponer la mesa y limpiar la calle | Mantené 2 s el botón de menú (mano izquierda) |
+| Intensidad de los explosivos | Tocá el botón de menú (soltalo antes de medio segundo). Se abre adelante tuyo; apuntá a − o + y apretá el gatillo, o tocalos con la mano. Otro toque o CERRAR lo cierra |
 
-El encendedor vuelve solo a tu cintura, a la derecha. La bomba se suelta en la boca del mortero y la mecha queda afuera.
+El encendedor vuelve solo a tu cintura, a la derecha.
+
+**El mortero** no tiene mecha propia: la mecha es la de la bomba. Agarrá una bomba de la mesa, soltala en la boca del
+tubo, prendé la mecha que queda asomando y alejate. Al acercarte, un cartel te va diciendo cada paso; después de tu
+primer tiro no aparece más (queda el aro verde en la boca cuando tenés una bomba en la mano).
+
+**Intensidad:** Suave, Como antes, Fuerte (la que viene puesta), Muy fuerte y Bestial. Cambia el volumen, el empujón,
+la vibración y el fogonazo de lo que explota, y queda guardada.
+
 La cañita se para en el pico de una botella. El encendedor no choca con nada mientras lo tenés en la mano: llega a cualquier mecha parado o apenas inclinado.
 Lo que dejás tirado sin usar tiene un tope de 40: pasado eso, se va lo más viejo.
 
@@ -52,7 +61,7 @@ El APK es de desarrollo, con firma de depuración. Pide Android 12L (API 32) o m
 | Mouse (manejando una mano) | Apuntar con esa mano |
 | G (mantenida) | Grip: agarrar |
 | T | Gatillo: llama / cerrar el aviso |
-| Shift izquierdo + M (2 s) | Menú izquierdo: reponer todo |
+| Shift izquierdo + M | Menú izquierdo: toque corto, intensidad; 2 s, reponer todo |
 | R | Volver las manos al frente |
 
 Para prender algo: apuntá al encendedor, mantené G, apretá T y llevá la llama a la punta de la mecha.
@@ -105,6 +114,7 @@ Nada de esto está verificado: no hubo un Quest conectado.
 - Que instale y arranque, que entre en VR y que respondan los controles, la vibración y el botón de menú.
 - FPS reales en Quest 2 y 3 (sobre todo a medianoche con la mesa entera prendida), 72 Hz y foveado.
 - Escala, altura de la mesa, cartel de inicio y distancia al reloj.
+- Menú de intensidad y carteles del mortero en el visor, y que el nivel Bestial no sature ni moleste.
 - Agarrar, tirar, clavar la candela, colgar la batería, meter la bomba en el mortero y prender mechas bajas.
 - Comodidad: destellos, caminar y girar con el stick (no hay viñeta que tape los bordes), volumen.
 - Si se parece al recuerdo.
