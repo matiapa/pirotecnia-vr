@@ -87,3 +87,9 @@
 - El texto no vuelve después del primer tiro del jugador (`Mortar.PlayerShots`); el aro sí.
 - Zona de atrape: 9 cm de radio y 20 cm por encima. No atrapa una que va a más de 1,2 m/s de costado o subiendo.
 - `play MortarSignTests` 3/3; capturas `captures/juego-mortero-*.png` revisadas.
+
+### Cierre
+- Suite completa: edit 75/75; play 114: 103 ok, 0 fallan, 11 omitidos (capturas, explícitas).
+- La primera pasada completa de play falló en 4: el menú medía el toque con tiempo real (ahora tiempo de juego, como
+  el reinicio de la mesa) y dos tests dependían del orden.
+- Nada de esto está probado en el visor.

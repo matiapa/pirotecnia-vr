@@ -75,7 +75,7 @@ namespace Pirotecnia
 
         void Update()
         {
-            Tick(menu.IsPressed(), Time.unscaledDeltaTime);
+            Tick(menu.IsPressed(), Time.deltaTime);
             if (!IsOpen) return;
             Aim(less);
             Aim(more);
@@ -116,8 +116,8 @@ namespace Pirotecnia
 
         public void Press(XRSimpleInteractable button)
         {
-            if (!IsOpen || Time.unscaledTime - lastPress < Repeat) return;
-            lastPress = Time.unscaledTime;
+            if (!IsOpen || Time.time - lastPress < Repeat) return;
+            lastPress = Time.time;
             if (button == close) Close();
             else Change(button == more ? 1 : -1);
         }

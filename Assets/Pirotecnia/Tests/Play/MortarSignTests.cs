@@ -102,6 +102,7 @@ namespace Pirotecnia.Tests
         {
             yield return null;
             Assert.IsFalse(AnyText, "de lejos no molesta");
+            int shots = Mortar.PlayerShots;
             Look(2f);
             yield return null;
             yield return null;
@@ -132,7 +133,7 @@ namespace Pirotecnia.Tests
             yield return Wait(.1f);
             Assert.IsFalse(AnyText || help.spark.gameObject.activeInHierarchy || help.ring.gameObject.activeInHierarchy);
             yield return Wait(.5f);
-            Assert.AreEqual(1, Mortar.PlayerShots);
+            Assert.AreEqual(shots + 1, Mortar.PlayerShots);
             Look(2f);
             yield return null;
             Assert.IsFalse(AnyText, "ya aprendió");

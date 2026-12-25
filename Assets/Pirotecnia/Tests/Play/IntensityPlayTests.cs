@@ -102,6 +102,8 @@ namespace Pirotecnia.Tests
         {
             var ears = Make<AudioListener>(Vector3.zero);
             var field = Make<SoundField>(Vector3.zero);
+            // El clic del encendedor es cortito: con un cuadro largo termina antes de poder leerle el volumen.
+            Time.captureFramerate = 200;
             yield return null;
             Explosives.Level = 1;
             field.Play(SoundId.Firecracker, new Vector3(0f, 0f, 1f), 1f, 0f);
@@ -122,6 +124,7 @@ namespace Pirotecnia.Tests
             foreach (var source in field.GetComponentsInChildren<AudioSource>())
                 if (source.clip != null && source.clip.name.StartsWith("Firecracker")) louder = Mathf.Max(louder, source.volume);
             Assert.AreEqual(bang * 4.5f, louder, .02f, "se aplica al instante");
+            Time.captureFramerate = 0;
         }
     }
 }
