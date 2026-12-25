@@ -189,10 +189,22 @@ namespace Pirotecnia
             var material = Resources.Load<Material>("Chispa");
             flame = BuildSystem(flameRoot.gameObject, material, 32, 220f, ParticleSystemSimulationSpace.Local);
             var main = flame.main;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(.08f, .13f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(.18f, .3f);
-            main.startSize = new ParticleSystem.MinMaxCurve(.012f, .018f);
-            main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, .8f, .35f), new Color(1f, .5f, .12f));
+            main.startLifetime = new ParticleSystem.MinMaxCurve(.11f, .16f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(.22f, .3f);
+            main.startSize = new ParticleSystem.MinMaxCurve(.015f, .022f);
+            main.startColor = Color.white;
+            // Azul en la boquilla, amarilla en el cuerpo y anaranjada en la punta.
+            var tint = flame.colorOverLifetime;
+            tint.enabled = true;
+            var gradient = new Gradient();
+            gradient.SetKeys(
+                new[]
+                {
+                    new GradientColorKey(new Color(.15f, .35f, 1f), 0f), new GradientColorKey(new Color(.25f, .45f, 1f), .18f),
+                    new GradientColorKey(new Color(1f, .82f, .38f), .4f), new GradientColorKey(new Color(1f, .45f, .1f), 1f)
+                },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, .7f), new GradientAlphaKey(0f, 1f) });
+            tint.color = gradient;
             var size = flame.sizeOverLifetime;
             size.enabled = true;
             size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, .2f));
