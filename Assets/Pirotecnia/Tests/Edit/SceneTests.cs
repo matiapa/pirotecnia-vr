@@ -5,6 +5,8 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.XR.Interaction.Toolkit.Locomotion.Movement;
+using UnityEngine.XR.Interaction.Toolkit.Locomotion.Turning;
 
 namespace Pirotecnia.Tests
 {
@@ -46,6 +48,78 @@ namespace Pirotecnia.Tests
             Assert.AreEqual(1, Count<TownFireworks>());
             Assert.AreEqual(1, Count<StartNotice>());
             Assert.That(Count<Hook>(), Is.InRange(2, 3));
+        }
+
+        [Test]
+        public void ElAutoNoTieneAlarma()
+        {
+            foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                Assert.AreNotEqual("balizas", t.name);
+            foreach (var behaviour in Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (behaviour != null) Assert.AreNotEqual("CarAlarm", behaviour.GetType().Name);
+            CollectionAssert.DoesNotContain(System.Enum.GetNames(typeof(SoundId)), "CarAlarm");
+            Assert.IsNotNull(GameObject.Find("auto"), "el auto se queda");
+        }
+
+        [Test]
+        public void LaVinetaEstaApagada()
+        {
+            int found = 0;
+            foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (t.name != "TunnelingVignette") continue;
+                found++;
+                Assert.IsFalse(t.gameObject.activeSelf, "la viñeta oscurece los bordes");
+            }
+            Assert.AreEqual(1, found);
+        }
+
+        static SerializedObject[] Managers()
+        {
+            var list = new System.Collections.Generic.List<SerializedObject>();
+            foreach (var behaviour in Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (behaviour != null && behaviour.GetType().Name == "ControllerInputActionManager")
+                    list.Add(new SerializedObject(behaviour));
+            Assert.AreEqual(2, list.Count);
+            return list.ToArray();
+        }
+
+        [Test]
+        public void NoHayTeletransporte()
+        {
+            foreach (var behaviour in Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (behaviour != null)
+                {
+                    var type = behaviour.GetType().Name;
+                    Assert.IsFalse(type == "TeleportationArea" || type == "TeleportationAnchor",
+                        behaviour.name + " permite teletransporte");
+                }
+            foreach (var manager in Managers())
+            {
+                Assert.IsNull(manager.FindProperty("m_TeleportMode").objectReferenceValue);
+                Assert.IsNull(manager.FindProperty("m_TeleportModeCancel").objectReferenceValue);
+                var ray = (Component)manager.FindProperty("m_TeleportInteractor").objectReferenceValue;
+                if (ray != null) Assert.IsFalse(ray.gameObject.activeSelf, "el rayo de teletransporte está activo");
+            }
+        }
+
+        [Test]
+        public void ElGiroEsContinuoYSeCaminaConElIzquierdo()
+        {
+            int left = 0, right = 0;
+            foreach (var manager in Managers())
+            {
+                bool motion = manager.FindProperty("m_SmoothMotionEnabled").boolValue;
+                if (motion) left++;
+                else if (manager.FindProperty("m_SmoothTurnEnabled").boolValue) right++;
+            }
+            Assert.AreEqual(1, left, "caminar");
+            Assert.AreEqual(1, right, "giro continuo");
+            var turn = new SerializedObject(Object.FindAnyObjectByType<ContinuousTurnProvider>(FindObjectsInactive.Include));
+            Assert.AreEqual(90f, turn.FindProperty("m_TurnSpeed").floatValue);
+            Assert.IsFalse(turn.FindProperty("m_EnableTurnAround").boolValue, "atrás no gira 180");
+            var move = new SerializedObject(Object.FindAnyObjectByType<ContinuousMoveProvider>(FindObjectsInactive.Include));
+            Assert.AreEqual(2.5f, move.FindProperty("m_MoveSpeed").floatValue);
         }
 
         [Test]

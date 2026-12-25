@@ -8,7 +8,8 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.XR.Interaction.Toolkit;
-using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
+using UnityEngine.XR.Interaction.Toolkit.Locomotion.Turning;
+using UnityEngine.XR.Interaction.Toolkit.Samples.StarterAssets;
 
 namespace Pirotecnia.EditorTools
 {
@@ -48,7 +49,6 @@ namespace Pirotecnia.EditorTools
             PeopleBuilder.Build(root, people, street);
             Sky();
             BuildRig();
-            Teleport(root);
             BuildSystems(root, street);
 
             EditorSceneManager.MarkSceneDirty(scene);
@@ -116,6 +116,8 @@ namespace Pirotecnia.EditorTools
                 PrefabUtility.RecordPrefabInstancePropertyModifications(behaviour);
             }
 
+            Locomotion(rig);
+
             var camera = rig.GetComponentInChildren<Camera>(true);
             camera.clearFlags = CameraClearFlags.Skybox;
             camera.nearClipPlane = .03f;
@@ -131,16 +133,40 @@ namespace Pirotecnia.EditorTools
             }
         }
 
-        static void Teleport(Transform root)
+        /// <summary>
+        /// Caminar y girar continuos, sin teletransporte y sin la viñeta que tapa los bordes al moverse.
+        /// Todo como override de la instancia: el prefab del template no se toca.
+        /// </summary>
+        static void Locomotion(GameObject rig)
         {
-            foreach (var box in root.GetComponentsInChildren<BoxCollider>())
+            foreach (var t in rig.GetComponentsInChildren<Transform>(true))
             {
-                if (box.name != "calzada" && !box.name.StartsWith("vereda")) continue;
-                var area = box.gameObject.AddComponent<TeleportationArea>();
-                area.colliders.Clear();
-                area.colliders.Add(box);
-                // La capa "Teleport" de los rayos del template.
-                area.interactionLayers = new InteractionLayerMask { value = 1 << 31 };
+                if (t.name != "TunnelingVignette") continue;
+                t.gameObject.SetActive(false);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(t.gameObject);
+            }
+
+            foreach (var manager in rig.GetComponentsInChildren<ControllerInputActionManager>(true))
+            {
+                var so = new SerializedObject(manager);
+                // Sin las acciones, el control nunca prende el rayo de teletransporte.
+                so.FindProperty("m_TeleportMode").objectReferenceValue = null;
+                so.FindProperty("m_TeleportModeCancel").objectReferenceValue = null;
+                // La mano que no camina es la que gira.
+                if (!manager.smoothMotionEnabled) so.FindProperty("m_SmoothTurnEnabled").boolValue = true;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                if (so.FindProperty("m_TeleportInteractor").objectReferenceValue is Component ray)
+                {
+                    ray.gameObject.SetActive(false);
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(ray.gameObject);
+                }
+            }
+
+            foreach (var turn in rig.GetComponentsInChildren<ContinuousTurnProvider>(true))
+            {
+                turn.turnSpeed = 90f;
+                turn.enableTurnAround = false;
+                PrefabUtility.RecordPrefabInstancePropertyModifications(turn);
             }
         }
 
