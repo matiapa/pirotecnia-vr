@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
@@ -13,10 +14,21 @@ namespace Pirotecnia.EditorTools
         readonly List<Vector2> uvs = new List<Vector2>();
         readonly List<int> triangles = new List<int>();
 
+        readonly List<BoneWeight> weights = new List<BoneWeight>();
+
+        /// <summary>Se aplica a todo lo que se agrega: para armar algo en coordenadas propias y ubicarlo.</summary>
+        public Matrix4x4 Xform = Matrix4x4.identity;
+        /// <summary>Con esto puesto, cada vértice nuevo queda atado a los huesos que diga.</summary>
+        public Func<Vector3, BoneWeight> Skin;
+
         public int VertexCount => vertices.Count;
+        public int TriangleCount => triangles.Count / 3;
 
         int Add(Vector3 p, Vector3 n, Color c, Vector2 uv)
         {
+            if (Skin != null) weights.Add(Skin(p));
+            p = Xform.MultiplyPoint3x4(p);
+            n = Xform.MultiplyVector(n).normalized;
             vertices.Add(p);
             normals.Add(n);
             colors.Add(c);
@@ -180,19 +192,173 @@ namespace Pirotecnia.EditorTools
             }
         }
 
+        /// <summary>
+        /// Paño de dos triángulos o más: p0 abajo a la izquierda, p1 arriba a la izquierda, p2 arriba a la derecha,
+        /// p3 abajo a la derecha (mirándolo de frente). Se parte en celdas de hasta <paramref name="cell"/> metros
+        /// para que los faroles, que se calculan por vértice, se noten.
+        /// </summary>
+        public void Quad(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, Color color, float cell = 0f,
+            Func<Vector3, Color> paint = null)
+        {
+            var normal = Vector3.Cross(p1 - p0, p3 - p0).normalized;
+            int nu = cell > 0f ? Mathf.Max(1, Mathf.CeilToInt(Mathf.Max((p3 - p0).magnitude, (p2 - p1).magnitude) / cell)) : 1;
+            int nv = cell > 0f ? Mathf.Max(1, Mathf.CeilToInt(Mathf.Max((p1 - p0).magnitude, (p2 - p3).magnitude) / cell)) : 1;
+            int first = VertexCount;
+            var uv = LabelArt.White;
+            for (int j = 0; j <= nv; j++)
+                for (int i = 0; i <= nu; i++)
+                {
+                    float u = i / (float)nu, v = j / (float)nv;
+                    var p = Vector3.Lerp(Vector3.Lerp(p0, p3, u), Vector3.Lerp(p1, p2, u), v);
+                    Add(p, normal, paint != null ? paint(p) : color, uv);
+                }
+            for (int j = 0; j < nv; j++)
+                for (int i = 0; i < nu; i++)
+                {
+                    int a = first + j * (nu + 1) + i, b = a + nu + 1;
+                    Tri(a, b, b + 1);
+                    Tri(a, b + 1, a + 1);
+                }
+        }
+
+        /// <summary>Triángulo suelto, visto desde donde a, b, c giran como las agujas del reloj.</summary>
+        public void Triangle(Vector3 a, Vector3 b, Vector3 c, Color color)
+        {
+            var normal = Vector3.Cross(b - a, c - a).normalized;
+            var uv = LabelArt.White;
+            Tri(Add(a, normal, color, uv), Add(b, normal, color, uv), Add(c, normal, color, uv));
+        }
+
+        /// <summary>
+        /// Superficie redondeada a lo largo de anillos horizontales (elipses de radios x, z), de abajo hacia arriba.
+        /// El color se pide por anillo y ángulo (0 = derecha, π/2 = adelante).
+        /// </summary>
+        public void Loft(Vector3[] centres, Vector2[] radii, int sides, Func<int, float, Color> paint, bool capBottom = true,
+            bool capTop = true)
+        {
+            int rings = centres.Length, first = VertexCount;
+            var uv = LabelArt.White;
+            Vector3 Point(int r, int i)
+            {
+                float a = i * Mathf.PI * 2f / sides;
+                return centres[r] + new Vector3(Mathf.Cos(a) * radii[r].x, 0f, Mathf.Sin(a) * radii[r].y);
+            }
+            for (int r = 0; r < rings; r++)
+                for (int i = 0; i < sides; i++)
+                {
+                    var across = Point(r, (i + 1) % sides) - Point(r, (i + sides - 1) % sides);
+                    var along = Point(Mathf.Min(r + 1, rings - 1), i) - Point(Mathf.Max(r - 1, 0), i);
+                    var n = Vector3.Cross(along, across).normalized;
+                    if (n.sqrMagnitude < .5f) n = (Point(r, i) - centres[r]).normalized;
+                    Add(Point(r, i), n, paint(r, i * Mathf.PI * 2f / sides), uv);
+                }
+            for (int r = 0; r + 1 < rings; r++)
+                for (int i = 0; i < sides; i++)
+                {
+                    int a = first + r * sides + i, b = first + r * sides + (i + 1) % sides;
+                    Tri(a, a + sides, b + sides);
+                    Tri(a, b + sides, b);
+                }
+            for (int end = 0; end < 2; end++)
+            {
+                if (end == 0 ? !capBottom : !capTop) continue;
+                int r = end == 0 ? 0 : rings - 1;
+                var n = end == 0 ? Vector3.down : Vector3.up;
+                for (int i = 0; i < sides; i++)
+                {
+                    float a0 = i * Mathf.PI * 2f / sides, a1 = (i + 1) * Mathf.PI * 2f / sides;
+                    int c = Add(centres[r], n, paint(r, a0), uv);
+                    int p = Add(Point(r, i), n, paint(r, a0), uv), q = Add(Point(r, (i + 1) % sides), n, paint(r, a1), uv);
+                    if (end == 0) Tri(c, p, q);
+                    else Tri(c, q, p);
+                }
+            }
+        }
+
+        public void Ellipsoid(Vector3 centre, Vector3 radii, int sides, int stacks, Color color, Func<Vector3, Color> paint = null)
+        {
+            int first = VertexCount;
+            var uv = LabelArt.White;
+            for (int s = 0; s <= stacks; s++)
+            {
+                float lat = (s / (float)stacks - .5f) * Mathf.PI;
+                for (int i = 0; i < sides; i++)
+                {
+                    float a = i * Mathf.PI * 2f / sides;
+                    var d = new Vector3(Mathf.Cos(a) * Mathf.Cos(lat), Mathf.Sin(lat), Mathf.Sin(a) * Mathf.Cos(lat));
+                    var p = centre + Vector3.Scale(d, radii);
+                    var n = new Vector3(d.x / radii.x, d.y / radii.y, d.z / radii.z).normalized;
+                    Add(p, n, paint != null ? paint(d) : color, uv);
+                }
+            }
+            for (int s = 0; s < stacks; s++)
+                for (int i = 0; i < sides; i++)
+                {
+                    int a = first + s * sides + i, b = first + s * sides + (i + 1) % sides;
+                    if (s > 0) Tri(a, b + sides, b);
+                    if (s < stacks - 1) Tri(a, a + sides, b + sides);
+                }
+        }
+
+        /// <summary>
+        /// Letras de puntos sobre un plano: center en el medio, right y up del cartel (se lee mirando hacia
+        /// Cross(right, up)), pixel = lado de cada punto. '|' separa renglones.
+        /// </summary>
+        public void Text(string text, Vector3 center, Vector3 right, Vector3 up, float pixel, Color color)
+        {
+            var lines = text.Split('|');
+            right = right.normalized;
+            up = up.normalized;
+            float step = pixel * 11f;
+            for (int l = 0; l < lines.Length; l++)
+            {
+                var line = lines[l];
+                float width = (line.Length * 6 - 1) * pixel;
+                var origin = center - right * (width * .5f) + up * ((lines.Length - 1) * step * .5f - l * step - 3.5f * pixel);
+                for (int i = 0; i < line.Length; i++)
+                {
+                    var at = origin + right * (i * 6f * pixel);
+                    void Dot(float x, float y, float w, float h)
+                    {
+                        var p = at + right * (x * pixel) + up * (y * pixel);
+                        Quad(p, p + up * (h * pixel), p + up * (h * pixel) + right * (w * pixel), p + right * (w * pixel), color);
+                    }
+                    var rows = LabelArt.Glyph(char.ToUpperInvariant(line[i]), out bool acute, out bool tilde);
+                    if (rows == null) continue;
+                    for (int r = 0; r < 7; r++)
+                        for (int k = 0; k < 5; k++)
+                        {
+                            if (rows[r * 6 + k] != '#') continue;
+                            int run = 1;
+                            while (k + run < 5 && rows[r * 6 + k + run] == '#') run++;
+                            Dot(k, 6 - r, run, 1f);
+                            k += run;
+                        }
+                    if (acute) Dot(2f, 7.4f, 2f, 1f);
+                    if (tilde) Dot(1f, 7.4f, 3f, 1f);
+                }
+            }
+        }
+
         /// <summary>Guarda la malla como asset; si ya existe la reescribe y conserva el GUID.</summary>
-        public Mesh Save(string path)
+        public Mesh Save(string path, Matrix4x4[] bindposes = null)
         {
             var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
             bool fresh = mesh == null;
             if (fresh) mesh = new Mesh();
             else mesh.Clear();
             mesh.name = Path.GetFileNameWithoutExtension(path);
+            mesh.indexFormat = vertices.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
             mesh.SetVertices(vertices);
             mesh.SetNormals(normals);
             mesh.SetColors(colors);
             mesh.SetUVs(0, uvs);
             mesh.SetTriangles(triangles, 0);
+            if (bindposes != null)
+            {
+                mesh.boneWeights = weights.ToArray();
+                mesh.bindposes = bindposes;
+            }
             mesh.RecalculateBounds();
             if (fresh) AssetDatabase.CreateAsset(mesh, path);
             else EditorUtility.SetDirty(mesh);

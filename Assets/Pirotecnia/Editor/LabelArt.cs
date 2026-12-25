@@ -220,6 +220,17 @@ namespace Pirotecnia.EditorTools
             }
         }
 
+        /// <summary>Los puntos de una letra, para los carteles de la calle. Null si es un espacio.</summary>
+        internal static string Glyph(char c, out bool acute, out bool tilde)
+        {
+            int accent = "ÁÉÍÓÚ".IndexOf(c);
+            acute = accent >= 0;
+            if (acute) c = "AEIOU"[accent];
+            tilde = c == 'Ñ';
+            if (tilde) c = 'N';
+            return Font.TryGetValue(c, out var rows) ? rows : null;
+        }
+
         // 7 filas de 5 puntos, separadas por '.' o espacio.
         static readonly Dictionary<char, string> Font = new Dictionary<char, string>
         {
@@ -239,6 +250,11 @@ namespace Pirotecnia.EditorTools
             { '4', "...#. ..##. .#.#. #..#. ##### ...#. ...#." }, { '5', "##### #.... ####. ....# ....# #...# .###." },
             { '6', ".###. #.... #.... ####. #...# #...# .###." }, { '8', ".###. #...# #...# .###. #...# #...# .###." },
             { '9', ".###. #...# #...# .#### ....# ....# .###." }, { '½', "#...# #..#. ..#.. .#.## #...# ...#. ..###" },
+            // Sólo para los carteles de la calle: las etiquetas no las usan.
+            { 'K', "#...# #..#. #.#.. ##... #.#.. #..#. #...#" }, { 'Q', ".###. #...# #...# #...# #.#.# #..#. .##.#" },
+            { 'X', "#...# #...# .#.#. ..#.. .#.#. #...# #...#" }, { '7', "##### ....# ...#. ..#.. .#... .#... .#..." },
+            { '.', "..... ..... ..... ..... ..... .##.. .##.." }, { ',', "..... ..... ..... ..... .##.. ..#.. .#..." },
+            { '!', "..#.. ..#.. ..#.. ..#.. ..#.. ..... ..#.." }, { '-', "..... ..... ..... .###. ..... ..... ....." },
         };
     }
 }
