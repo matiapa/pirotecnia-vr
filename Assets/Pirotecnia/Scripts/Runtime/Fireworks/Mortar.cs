@@ -112,10 +112,10 @@ namespace Pirotecnia
             shell = null;
 
             if (SoundField.Instance != null) SoundField.Instance.Play(SoundId.MortarThump, mouth, 1.2f);
-            if (FlashLights.Instance != null) FlashLights.Instance.Flash(mouth + axis * .1f, new Color(1f, .7f, .35f), 2.2f, .25f);
+            if (FlashLights.Instance != null) FlashLights.Instance.Flash(mouth + axis * .1f, new Color(1f, .7f, .35f), Explosives.Light(2.2f), .25f);
             Fx.Muzzle(mouth, axis, 2.5f);
-            if (PlayerSenses.Instance != null) PlayerSenses.Instance.Rumble(mouth, .8f, .2f);
-            IgnitionWorld.Blast(new BlastInfo { pos = mouth, radius = .25f, power = .1f, owner = fired.owner });
+            if (PlayerSenses.Instance != null) PlayerSenses.Instance.Rumble(mouth, .8f * Explosives.Factor, .2f);
+            IgnitionWorld.Blast(new BlastInfo { pos = mouth, radius = .25f, power = .1f, owner = fired.owner, explosive = true });
             Recoil(axis);
         }
 

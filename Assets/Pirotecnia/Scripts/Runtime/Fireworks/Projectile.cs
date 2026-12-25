@@ -220,7 +220,8 @@ namespace Pirotecnia
                 if (low)
                 {
                     Fx.Bang(pos, 2.5f, default, 0);
-                    IgnitionWorld.Blast(new BlastInfo { pos = pos, radius = 4f, power = 2f, owner = f.owner });
+                    IgnitionWorld.Blast(new BlastInfo { pos = pos, radius = 4f, power = 2f, owner = f.owner,
+                        explosive = true });
                 }
             }
             Exploded?.Invoke(def, pos);

@@ -48,3 +48,20 @@
   soporte ni tubo) y repone. El test espera a que no arda nada (tope 300 s, con assert).
 - Rojo: `HandsTests.AlgoOlvidadoSobreUnLugarNoLoDejaVacioParaSiempre`. Verde: `HandsTests` 16/16 y el de integración
   4 de 4 corridas (la cadena duró 173, 0, 0 y 112 s de más).
+
+### Sin voces ni ladridos
+- Fuera `CrowdMurmur`, `CrowdCheer`, `CrowdScare`, `DogBark` (enum, perfiles, banco, síntesis, WAV). La semilla de
+  `AudioSynth` salta los números sacados: ningún WAV que queda cambió. `EffectDef.burstSound` llega hasta 6, no se corre.
+- El perro ya no hace el gesto de ladrar. Test `SoundTests.NoHayVocesNiLadridos` (rojo, después 8/8).
+
+### Intensidad de los explosivos (sonido y física)
+- `ExplosiveIntensity` y `SoftLimiter` en Core; `Explosives` (PlayerPrefs) y `MasterLimiter` en Runtime.
+- Cada voz sale dividida por 4,5 y la ganancia vuelve junto al `AudioListener`; las explosiones del jugador se
+  multiplican por el factor antes del limitador. Los demás `AudioSource` saltean el filtro (`bypassListenerEffects`).
+  El pueblo no se intensifica.
+- Limitador: igual hasta 0,94, redondea hacia 1; baja la ganancia sólo si la suma pasa de 3.
+- Síntesis: grave de 42-60 Hz y cola más larga en petardo, salva y estallidos; `Boom` satura menos (deja margen).
+- Medido (RMS de 200 ms): petardo a 5 m, fuerte +5,7 dB y bestial +9,8 dB; bomba a 65 m, +5,1 y +6,7. Pico máximo 1,0.
+- Física: `BlastInfo.explosive`. El alcance del empuje crece con la raíz cúbica; el de prender mechas NO cambia
+  (decisión: "no cambia mechas"). Tope 16 m/s. Destello y fogonazo crecen con la raíz cuadrada, y el destello no
+  pasa de 3,5 de potencia.

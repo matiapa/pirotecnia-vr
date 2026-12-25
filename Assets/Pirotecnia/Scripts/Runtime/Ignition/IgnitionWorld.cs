@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Pirotecnia.Core;
 using UnityEngine;
 
 namespace Pirotecnia
@@ -157,7 +158,10 @@ namespace Pirotecnia
 
         static void Push(in BlastInfo b)
         {
-            int n = Physics.OverlapSphereNonAlloc(b.pos, b.radius, found, ~0, QueryTriggerInteraction.Ignore);
+            float factor = b.explosive ? Explosives.Factor : 1f;
+            float radius = b.radius * ExplosiveIntensity.Reach(factor);
+            float maxChange = Mathf.Min(MaxSpeedChange * factor, ExplosiveIntensity.SpeedLimit);
+            int n = Physics.OverlapSphereNonAlloc(b.pos, radius, found, ~0, QueryTriggerInteraction.Ignore);
             pushed.Clear();
             for (int i = 0; i < n; i++)
             {
@@ -165,8 +169,10 @@ namespace Pirotecnia
                 found[i] = null;
                 if (body == null || body.isKinematic || !pushed.Add(body)) continue;
                 // Lo liviano sale volando, pero no como una bala.
-                float impulse = Mathf.Min(Impulse * b.power, body.mass * MaxSpeedChange);
-                body.AddExplosionForce(impulse, b.pos, b.radius, .15f, ForceMode.Impulse);
+                float impulse = Mathf.Min(Impulse * b.power * factor, body.mass * maxChange);
+                // Varios estallidos juntos se suman: el tope vale también para la suma.
+                body.maxLinearVelocity = ExplosiveIntensity.SpeedLimit;
+                body.AddExplosionForce(impulse, b.pos, radius, .15f, ForceMode.Impulse);
             }
         }
 

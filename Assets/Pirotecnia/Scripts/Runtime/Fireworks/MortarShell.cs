@@ -101,9 +101,9 @@ namespace Pirotecnia
                 SoundField.Instance.Play(effect.burstSound, at, 1.5f);
                 SoundField.Instance.Play(SoundId.Salute, at, 1f);
             }
-            if (FlashLights.Instance != null) FlashLights.Instance.Flash(at, effect.flashColor, 3f, .5f);
+            if (FlashLights.Instance != null) FlashLights.Instance.Flash(at, effect.flashColor, Explosives.Light(3f), .5f);
             Fx.Bang(at, 4f, new Color(.55f, .4f, .25f), 40);
-            IgnitionWorld.Blast(new BlastInfo { pos = at, radius = 5f, power = 3f, owner = owner });
+            IgnitionWorld.Blast(new BlastInfo { pos = at, radius = 5f, power = 3f, owner = owner, explosive = true });
         }
     }
 }

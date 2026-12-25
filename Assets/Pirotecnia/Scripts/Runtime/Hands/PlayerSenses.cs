@@ -1,3 +1,4 @@
+using Pirotecnia.Core;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Inputs.Haptics;
 
@@ -63,19 +64,21 @@ namespace Pirotecnia
         void Blasted(BlastInfo b)
         {
             if (!FindHead()) return;
+            float factor = b.explosive ? Explosives.Factor : 1f;
+            float reach = ExplosiveIntensity.Reach(factor);
             if (Vector3.Distance(head.position, b.pos) >= Near)
             {
-                Rumble(b.pos, Mathf.Clamp(b.power, .3f, 1f), .15f);
+                Rumble(b.pos, Mathf.Clamp(b.power, .3f, 1f) * factor, .15f, reach);
                 return;
             }
 
             if (b.power < StunPower)
             {
                 // Una brasa o el golpe del tubo se sienten en la mano, pero no aturden.
-                Rumble(b.pos, Mathf.Max(MinRumble, b.power), .1f);
+                Rumble(b.pos, Mathf.Max(MinRumble, b.power) * factor, .1f, reach);
                 return;
             }
-            Rumble(b.pos, 1f, .4f);
+            Rumble(b.pos, factor, .4f * reach, reach);
             if (Time.time - lastFlash < FlashInterval) return;
             lastFlash = Time.time;
             Flashes++;
@@ -88,11 +91,11 @@ namespace Pirotecnia
         }
 
         /// <summary>Vibra los dos controles; power de 0 a 1 a quemarropa, menos cuanto más lejos.</summary>
-        public void Rumble(Vector3 pos, float power, float seconds)
+        public void Rumble(Vector3 pos, float power, float seconds, float reach = 1f)
         {
             if (!FindHead()) return;
             float d = Vector3.Distance(head.position, pos);
-            float falloff = d < Near ? 1f : Mathf.Clamp01((Far - d) / (Far - Near));
+            float falloff = d < Near ? 1f : Mathf.Clamp01((Far * reach - d) / (Far * reach - Near));
             float amplitude = Mathf.Clamp01(power) * falloff;
             LastRumble = amplitude;
             // Un golpe flojo no corta a uno fuerte que todavía está vibrando.

@@ -23,9 +23,9 @@ namespace Pirotecnia
             for (int i = 0; i < renderers.Length; i++) renderers[i].enabled = false;
 
             if (SoundField.Instance != null) SoundField.Instance.Play(SoundId.Firecracker, at, 1.2f);
-            if (FlashLights.Instance != null) FlashLights.Instance.Flash(at, new Color(1f, .8f, .5f), 1.6f, .14f);
+            if (FlashLights.Instance != null) FlashLights.Instance.Flash(at, new Color(1f, .8f, .5f), Explosives.Light(1.6f), .14f);
             Fx.Bang(at, 1f, paper, 45);
-            IgnitionWorld.Blast(new BlastInfo { pos = at, radius = Radius, power = 1f, owner = owner });
+            IgnitionWorld.Blast(new BlastInfo { pos = at, radius = Radius, power = 1f, owner = owner, explosive = true });
             Finish();
             Destroy(gameObject, RemainSeconds);
         }

@@ -80,7 +80,7 @@ namespace Pirotecnia
             if (FlashLights.Instance != null && Time.time >= flashAt)
             {
                 flashAt = Time.time + FlashEvery;
-                FlashLights.Instance.Flash(at, new Color(1f, .75f, .45f), 1.1f, .09f);
+                FlashLights.Instance.Flash(at, new Color(1f, .75f, .45f), Explosives.Light(1.1f), .09f);
             }
             Fx.Bang(at, .45f, paper, 4);
             if (hanger != null && hanger.Fixed) hanger.Jolt();
@@ -89,7 +89,7 @@ namespace Pirotecnia
                 var impulse = new Vector3(Random.Range(-.25f, .25f), Random.Range(.2f, .9f), Random.Range(-.25f, .25f));
                 body.AddForceAtPosition(impulse * (body.mass * .9f), at, ForceMode.Impulse);
             }
-            IgnitionWorld.Blast(new BlastInfo { pos = at, radius = BlastRadius, power = BlastPower, owner = owner });
+            IgnitionWorld.Blast(new BlastInfo { pos = at, radius = BlastRadius, power = BlastPower, owner = owner, explosive = true });
         }
     }
 }

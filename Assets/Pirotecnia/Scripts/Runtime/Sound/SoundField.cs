@@ -12,6 +12,12 @@ namespace Pirotecnia
     public sealed class SoundField : MonoBehaviour
     {
         public const int MaxVoices = 28;
+        /// <summary>
+        /// Ganancia final (la del nivel más alto): cada voz sale dividida por esto, así las explosiones pueden
+        /// sonar más fuerte sin que ningún AudioSource pase de 1.
+        /// </summary>
+        public const float MasterGain = 4.5f;
+        const float DuckSeconds = .7f, DuckLevel = .45f, DuckReach = 30f;
         const int MaxLoops = 32;
         const float OpenCutoff = 20000f, MuffledCutoff = 500f, MaxMuffleRecovery = 1.5f, LoopFadeIn = .08f;
 
@@ -52,8 +58,8 @@ namespace Pirotecnia
             new Profile(.5f, 2f, 3f),            // SparklerFizz
             new Profile(.55f, 3f, 3f),           // FlareBurn
             new Profile(.85f, 5f, 5f),           // FountainRoar
-            new Profile(.9f, 8f, 7f, true),      // Firecracker
-            new Profile(.95f, 10f, 7f, true),    // FirecrackerString
+            new Profile(.9f, 16f, 7f, true),     // Firecracker
+            new Profile(.95f, 18f, 7f, true),    // FirecrackerString
             new Profile(.6f, 1.5f, 6f),          // LighterClick
             new Profile(.3f, 8f, .3f),           // Crickets
             new Profile(.4f, 500f, .4f, false, true),  // TownRumble: rodea, no viene de un punto
@@ -66,7 +72,7 @@ namespace Pirotecnia
             public AudioSource source;
             public AudioLowPassFilter filter;
             public SoundId id;
-            public bool waiting, echo;
+            public bool waiting, echo, explosive;
             public float startAt, endAt, volume, cutoff, priority;
             public int loop;   // índice en loops, o -1
         }
@@ -86,7 +92,33 @@ namespace Pirotecnia
         readonly Voiced[] voices = new Voiced[MaxVoices];
         readonly Looping[] loops = new Looping[MaxLoops];
         AudioListener listener;
-        float muffleUntil, muffleRecovery = MaxMuffleRecovery;
+        float muffleUntil, muffleRecovery = MaxMuffleRecovery, duckFrom, duckUntil, gainBack = 1f;
+
+        static bool IsExplosive(SoundId id)
+        {
+            switch (id)
+            {
+                case SoundId.MortarThump:
+                case SoundId.ShellBoom:
+                case SoundId.SmallBoom:
+                case SoundId.Salute:
+                case SoundId.Crackle:
+                case SoundId.Firecracker:
+                case SoundId.FirecrackerString: return true;
+                default: return false;
+            }
+        }
+
+        /// <summary>Lo que se corre un instante cuando explota algo fuerte cerca.</summary>
+        static bool Ducks(SoundId id) => id == SoundId.Crickets || id == SoundId.MusicMuffled || id == SoundId.Whistle;
+
+        /// <summary>El volumen de un sonido a esa distancia, antes de la intensidad y de la ganancia final.</summary>
+        public static float Level(SoundId id, float distance, float power)
+        {
+            var p = Profiles[(int)id];
+            float gain = Acoustics.Gain(p.flat ? 0f : distance, p.refDistance * Mathf.Clamp(power, .5f, 2f));
+            return Mathf.Clamp01(p.volume * gain * Mathf.Sqrt(Mathf.Clamp(power, 0f, 2f)));
+        }
 
         /// <summary>Voces ocupadas, incluidas las que todavía esperan que llegue el sonido.</summary>
         public int ActiveVoices
@@ -136,8 +168,9 @@ namespace Pirotecnia
             if (Instance == this) Instance = null;
         }
 
-        public void Play(SoundId id, Vector3 pos, float power = 1f, float pitchJitter = .08f)
+        public void Play(SoundId id, Vector3 pos, float power = 1f, float pitchJitter = .08f, bool player = true)
         {
+            Listen();
             var clip = Pick(id);
             if (clip == null) return;
             var p = Profiles[(int)id];
@@ -152,6 +185,14 @@ namespace Pirotecnia
             int i = Take(priority);
             if (i < 0) return;
             Assign(i, id, clip, pos, pitch, volume, cutoff, priority, startAt, false);
+            // La intensidad es de los explosivos del jugador: los del pueblo quedan como están.
+            bool explosive = player && IsExplosive(id);
+            voices[i].explosive = explosive;
+            if (explosive && distance < DuckReach && volume * Explosives.Factor >= .7f)
+            {
+                duckFrom = startAt;
+                duckUntil = startAt + DuckSeconds;
+            }
 
             if (p.echo && volume > .04f)
             {
@@ -163,6 +204,7 @@ namespace Pirotecnia
                     Assign(e, id, clip, pos + new Vector3(side.x, 0f, side.y), pitch * .97f,
                         volume * UnityEngine.Random.Range(.22f, .38f), Mathf.Min(cutoff * .35f, 2500f), priority * .2f,
                         startAt + UnityEngine.Random.Range(.25f, .6f), true);
+                    voices[e].explosive = explosive;
                 }
             }
             if (startAt <= Time.time) Tick();
@@ -323,7 +365,9 @@ namespace Pirotecnia
                 // Interpolación en octavas: así se destapa parejo y no de golpe al final.
                 cutoff *= Mathf.Pow(Mathf.Min(1f, MuffledCutoff / cutoff), muffle);
             }
-            voices[i].source.volume = volume;
+            if (voices[i].explosive) volume *= Explosives.Factor;
+            if (Time.time >= duckFrom && Time.time < duckUntil && Ducks(voices[i].id)) volume *= DuckLevel;
+            voices[i].source.volume = volume * gainBack;
             bool filtered = cutoff < OpenCutoff;
             voices[i].filter.enabled = filtered;
             if (filtered) voices[i].filter.cutoffFrequency = cutoff;
@@ -334,6 +378,7 @@ namespace Pirotecnia
         {
             var source = voices[i].source;
             source.clip = clip;
+            source.volume = 0f;   // hasta que suene, nada
             source.loop = false;
             source.pitch = pitch;
             source.timeSamples = 0;
@@ -347,6 +392,7 @@ namespace Pirotecnia
             voices[i].startAt = startAt;
             voices[i].waiting = true;
             voices[i].echo = echo;
+            voices[i].explosive = false;
             voices[i].loop = -1;
             budget[i] = new Voice { active = true, priority = priority };
         }
@@ -388,9 +434,25 @@ namespace Pirotecnia
 
         void Hear(in Profile p, Vector3 pos, float power, out float distance, out float gain)
         {
-            if (listener == null) listener = FindAnyObjectByType<AudioListener>();
+            Listen();
             distance = p.flat || listener == null ? 0f : Vector3.Distance(listener.transform.position, pos);
             gain = Acoustics.Gain(distance, p.refDistance * Mathf.Clamp(power, .5f, 2f));
+        }
+
+        /// <summary>Busca el oído y le pone la ganancia final; lo que no sale de acá la saltea y suena igual.</summary>
+        void Listen()
+        {
+            if (listener != null) return;
+            listener = FindAnyObjectByType<AudioListener>();
+            if (listener == null)
+            {
+                gainBack = 1f;
+                return;
+            }
+            if (!listener.TryGetComponent(out MasterLimiter _)) listener.gameObject.AddComponent<MasterLimiter>();
+            gainBack = 1f / MasterGain;
+            foreach (var other in FindObjectsByType<AudioSource>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (other.transform.parent != transform) other.bypassListenerEffects = true;
         }
 
         static float Priority(in Profile p, float power, float gain) => p.weight * Mathf.Clamp(power, .2f, 3f) * (.3f + .7f * gain);

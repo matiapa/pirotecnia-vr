@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Pirotecnia.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -145,6 +146,8 @@ namespace Pirotecnia
         /// </summary>
         public static void Bang(Vector3 pos, float size, Color paperColor, int papers)
         {
+            // Todo lo que pasa por acá es un estallido: crece con la intensidad.
+            size *= ExplosiveIntensity.Visual(Explosives.Factor);
             Setup();
             var e = new ParticleSystem.EmitParams
             {

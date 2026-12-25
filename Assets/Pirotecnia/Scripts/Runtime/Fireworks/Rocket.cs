@@ -219,7 +219,7 @@ namespace Pirotecnia
             if (at.y < 6f)
             {
                 Fx.Bang(at, 1.2f, new Color(.7f, .72f, .8f), 20);
-                IgnitionWorld.Blast(new BlastInfo { pos = at, radius = 2f, power = 1f, owner = owner });
+                IgnitionWorld.Blast(new BlastInfo { pos = at, radius = 2f, power = 1f, owner = owner, explosive = true });
             }
             Finish();
             Destroy(gameObject, RemainSeconds);

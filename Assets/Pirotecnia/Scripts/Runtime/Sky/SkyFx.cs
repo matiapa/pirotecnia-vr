@@ -186,8 +186,9 @@ namespace Pirotecnia
 
             if (FlashLights.Instance != null && def.flashPower > 0f)
             {
-                if (def.IsCarrier) FlashLights.Instance.Flash(pos, def.flashColor, def.flashPower, .35f);
-                else FlashLights.Instance.Flash(pos, def.flashColor, def.flashPower, Mathf.Min(def.life * .7f, 2.5f));
+                float light = owner == FireOwner.Player ? Explosives.Light(def.flashPower) : def.flashPower;
+                if (def.IsCarrier) FlashLights.Instance.Flash(pos, def.flashColor, light, .35f);
+                else FlashLights.Instance.Flash(pos, def.flashColor, light, Mathf.Min(def.life * .7f, 2.5f));
             }
             if (!def.IsCarrier)
             {

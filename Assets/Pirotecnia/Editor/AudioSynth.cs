@@ -109,8 +109,8 @@ namespace Pirotecnia.EditorTools
             switch (id)
             {
                 case SoundId.MortarThump: return MortarThump(r);
-                case SoundId.ShellBoom: return Boom(r, 3.8f, 72f, 36f, .5f, 1f, 2600f);
-                case SoundId.SmallBoom: return Boom(r, 1.9f, 95f, 55f, .2f, .45f, 4200f);
+                case SoundId.ShellBoom: return Boom(r, 4.8f, 60f, 42f, .75f, 1.45f, 2600f);
+                case SoundId.SmallBoom: return Boom(r, 2.6f, 60f, 44f, .36f, .65f, 4200f);
                 case SoundId.Salute: return Salute(r);
                 case SoundId.Crackle: return Crackle(r);
                 case SoundId.Whistle: return Whistle(r);
@@ -343,20 +343,21 @@ namespace Pirotecnia.EditorTools
                 at += Range(r, .07f, .17f);
                 Mix(x, hit, at, .34f * Mathf.Pow(.68f, i));
             }
-            return Finish(Drive(x, 1.9f), .96f);
+            return Finish(Drive(x, .95f), .96f);
         }
 
         /// <summary>Bomba de estruendo: latigazo seco con mucho agudo y un golpe que se siente en el pecho.</summary>
         static float[] Salute(System.Random r)
         {
-            var x = Buffer(2.2f);
+            var x = Buffer(3.1f);
+            Mix(x, Env(Glide(1.4f, 58f, 42f, .2f), .004f, .34f), .003f, .9f);
             Mix(x, Env(Noise(r, .03f), .0001f, .0025f), 0f, 1.6f);
             Mix(x, Normalize(Env(Filter(Noise(r, .2f), Kind.High, 1800f), .0002f, .016f), 1f), 0f, 1.2f);
             Mix(x, Normalize(Env(Filter(Noise(r, .5f), Kind.Band, 700f, .6f), .001f, .06f), 1f), .001f, .9f);
             Mix(x, Env(Glide(.8f, 130f * Range(r, .9f, 1.1f), 48f, .05f), .002f, .12f), .002f, 1.1f);
-            var tail = Normalize(Filter(Noise(r, 2.1f), Kind.Low, 850f), 1f);
+            var tail = Normalize(Filter(Noise(r, 3f), Kind.Low, 850f), 1f);
             Flutter(tail, r, 11f, .3f, 1f);
-            Mix(x, Env(tail, .03f, .45f), .02f, .2f);
+            Mix(x, Env(tail, .03f, .7f), .02f, .22f);
             var slap = Normalize(Env(Filter(Noise(r, .15f), Kind.Band, 1400f, .5f), .0005f, .02f), 1f);
             float at = 0f;
             for (int i = 0; i < 4; i++)
@@ -401,7 +402,11 @@ namespace Pirotecnia.EditorTools
         /// <summary>Un petardo: seco y corto. Devuelve sin normalizar el final para poder armar la ristra.</summary>
         static float[] Cracker(System.Random r)
         {
-            var x = Buffer(.38f);
+            var x = Buffer(.8f);
+            // El cuerpo: un grave que se siente y la cola que rebota en la calle.
+            Mix(x, Env(Glide(.7f, Range(r, 56f, 62f), 42f, .1f), .002f, .12f), 0f, .55f);
+            var tail = Normalize(Filter(Noise(r, .7f), Kind.Low, 700f), 1f);
+            Mix(x, Env(tail, .02f, .17f), .02f, .2f);
             Mix(x, Normalize(Env(Filter(Noise(r, .04f), Kind.High, 700f), .0001f, .0035f), 1f), 0f, 1.2f);
             Mix(x, Normalize(Env(Filter(Noise(r, .2f), Kind.Band, Range(r, 1300f, 2600f), .8f), .0003f, .018f), 1f), 0f, .9f);
             Mix(x, Env(Glide(.15f, Range(r, 190f, 260f), 110f, .02f), .001f, .016f), 0f, .35f);

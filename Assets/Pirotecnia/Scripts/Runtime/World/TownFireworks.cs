@@ -134,8 +134,8 @@ namespace Pirotecnia
             if (SkyFx.Instance == null || SkyFx.Instance.Burst(def, pos, Vector3.zero, seed, FireOwner.Town) < 0) return;
             var field = SoundField.Instance;
             if (field == null) return;
-            field.Play(def.burstSound, pos, def.soundPower);
-            if (def.crackle01 > 0f) field.Play(SoundId.Crackle, pos, def.soundPower);
+            field.Play(def.burstSound, pos, def.soundPower, player: false);
+            if (def.crackle01 > 0f) field.Play(SoundId.Crackle, pos, def.soundPower, player: false);
         }
     }
 }
