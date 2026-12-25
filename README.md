@@ -18,7 +18,8 @@ Aviso: tiene destellos fuertes y luces que parpadean.
 | Reponer la mesa y limpiar la calle | Mantené 2 s el botón de menú (mano izquierda) |
 
 El encendedor vuelve solo a tu cintura, a la derecha. La bomba se suelta en la boca del mortero y la mecha queda afuera.
-La cañita se para en el pico de una botella. Para las mechas bajas, inclinás el encendedor.
+La cañita se para en el pico de una botella. El encendedor no choca con nada mientras lo tenés en la mano: llega a cualquier mecha parado o apenas inclinado.
+Lo que dejás tirado sin usar tiene un tope de 40: pasado eso, se va lo más viejo.
 
 ## Instalar en el Quest (por cable)
 

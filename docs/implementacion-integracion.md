@@ -93,5 +93,34 @@ prefiltrado de `QuestURP`, `preloadedAssets`, ids reordenados en `OpenXRPackageS
 - El manifiesto se limpia por nombres: una versión nueva de los paquetes puede agregar otro requisito.
 - `GC.Alloc` se midió en el editor; en el editor `PerfGuard.Update` sale enseguida, así que su medición no está cubierta
   (una línea de registro cada 5 s asigna, a propósito).
-- Las mechas bajas sobre la mesa obligan a inclinar el encendedor; puede resultar incómodo.
+- El encendedor atraviesa mesa y objetos en la mano: a las mechas bajas se llega metiendo la base en la tabla.
+  Hay que ver en el visor si se nota raro.
 - El modo sin visor se probó con teclas simuladas (gatillo, agarre, menú), no jugando con mouse en el editor.
+
+## Revisión final (sobre 37f796a)
+1. **Encendedor y mechas bajas.** En la mano no choca con nada (`excludeLayers`) y su calor tiene radio 4 cm (antes
+   2,5). Con el radio solo no alcanzaba: la boquilla de un encendedor parado queda a 8,75 cm de la mesa y la batería
+   tiene la punta a ~1 cm. Rojo: 14 fallas (no prendía, o el choque lo acostaba a 50-90 grados). Verde: parado y a
+   30 grados prende torta, volcán, petardo, batería, candela y estrellita, sin prender al petardo vecino. No se tocó
+   el radio de las estrellitas ni el contagio. (Reemplaza lo dicho arriba sobre llevarlo casi acostado.)
+2. **Sueltos sin usar: tope 40** (`SupplyTable.MaxLoose`), se va el más viejo; el único mortero no se saca ni ocupa
+   lugar en el tope. Se revisa cada 0,5 s.
+3. **Estallidos cercanos.** Las estrellas miden hasta 2 m de radio y el destello hasta 17 m: a pocos metros eran
+   manchas borrosas que tapaban todo (y sobredibujo). `Star.shader`: por debajo de 30 m (destello: 45 m) conservan el
+   tamaño en pantalla que tienen a esa distancia. A más de eso no cambia nada. Un estallido a 8 m pasó de cubrir
+   34,6 % de la pantalla a 14,7 %.
+
+### Capturas del juego corriendo (`tools/unity.sh play GameCaptures`, `captures/juego-*.png`)
+Escena real en Play, sin posar estallidos, con la cámara del jugador (la torta, el volcán y la batería se apoyan en
+la calle antes de prenderlos). Sin visor: es una vista plana.
+- Bien: llama y mecha prendiendo; cola de subida de la torta; bombas abiertas; volcán; batería saltando; medianoche.
+- No convence: el humo casi no se ve; con la mesa entera prendida las chispas cercanas cruzan la vista y los destellos
+  tiñen toda la calle; la mecha de las tortas queda de costado, entre cajas, y cuesta verla desde adelante; los
+  crepitantes son cruces grandes y parejas; la flama del encendedor es chica.
+
+### Suite y APK después de estos cambios
+- `edit`: `tests: 63 ok: 63 fallan: 0`; `play`: `tests: 86 ok: 77 fallan: 0 omitidos: 9` (capturas `[Explicit]`).
+- APK recompilado: `[apk] Succeeded; errores 0; advertencias 0`; `Builds/Pirotecnia.apk`, 83.279.529 bytes. El contenido
+  comprimido son 67,7 MB: el resto son huecos del empaquetado incremental de Gradle. Mismas verificaciones que arriba
+  (`aapt2`, firma debug, 6 shaders propios, sin errores de shaders, sin scripts faltantes, sin simulador). Reemplaza el
+  tamaño anterior.
