@@ -137,15 +137,13 @@ namespace Pirotecnia.Tests
         }
 
         /// <summary>Lleva la llama (la mano) a la punta de la mecha y la deja ahí hasta que prende.</summary>
-        static IEnumerator LightWith(TestHand hand, Lighter lighter, Fuse fuse)
+        static IEnumerator LightWith(TestHand hand, Lighter lighter, Fuse fuse, float tilt = 0f)
         {
             var heat = lighter.GetComponentInChildren<HeatSource>();
             var grab = lighter.GetComponent<XRGrabInteractable>();
             grab.activated.Invoke(new ActivateEventArgs());
             Assert.IsTrue(heat.hot, "el gatillo no prende la llama");
-            // Como lo haría una persona: casi acostado y con la punta hacia adelante, así llega a una mecha baja sin que
-            // la base choque con la mesa (la llama sube igual).
-            hand.transform.rotation = Quaternion.Euler(80f, 0f, 0f);
+            hand.transform.rotation = Quaternion.Euler(tilt, 0f, 0f);
             hand.transform.position += Vector3.up * .25f;
             yield return Seconds(.4f);
             // Con el agarre quieto: dónde queda la llama respecto de la mano.
@@ -158,6 +156,7 @@ namespace Pirotecnia.Tests
                 waited += Dt;
                 closest = Mathf.Min(closest, Vector3.Distance(fuse.TipPosition, heat.transform.position));
             }
+            Assert.Less(Vector3.Angle(lighter.transform.up, Vector3.up), tilt + 3f, "el encendedor no está como se pidió");
             grab.deactivated.Invoke(new DeactivateEventArgs());
             Assert.IsTrue(fuse.Lit, $"no prendió; lo más cerca {closest}, al final {Vector3.Distance(fuse.TipPosition, heat.transform.position)}, caliente {heat.hot}, agarrado {grab.isSelected}");
         }
@@ -212,6 +211,119 @@ namespace Pirotecnia.Tests
             Assert.Greater(apexes[0], 55f);
             AssertNoErrors();
             Object.Destroy(hand.gameObject);
+        }
+
+        static IEnumerator LightTilted(string name, float tilt)
+        {
+            Find<StartNotice>().Close();
+            yield return Seconds(.5f);
+            var firework = Firework.Live.First(f => f.name.StartsWith(name));
+            var lighter = Find<Lighter>();
+            var test = new IntegrationTests();
+            var hand = test.Grab(lighter);
+            yield return Seconds(.3f);
+            yield return LightWith(hand, lighter, firework.GetComponentInChildren<Fuse>(), tilt);
+            Object.Destroy(hand.gameObject);
+        }
+
+        // Los tres que pide el diseño y, además, lo más bajo que hay en la mesa.
+        static readonly string[] ToLight = { "Torta_Crackling", "Volcan", "Petardo", "Bateria", "Candela", "Estrellita" };
+
+        [UnityTest]
+        public IEnumerator ConElEncendedorParadoSePrende([ValueSource(nameof(ToLight))] string name)
+        {
+            yield return LightTilted(name, 0f);
+            AssertNoErrors();
+        }
+
+        [UnityTest]
+        public IEnumerator ConElEncendedorInclinadoSePrende([ValueSource(nameof(ToLight))] string name)
+        {
+            yield return LightTilted(name, 30f);
+            AssertNoErrors();
+        }
+
+        [UnityTest]
+        public IEnumerator PrenderUnPetardoNoPrendeAlVecino([Values(0f, 30f)] float tilt)
+        {
+            Find<StartNotice>().Close();
+            yield return Seconds(.5f);
+            var petards = Firework.Live.OfType<Firecracker>().Where(f => f.name.StartsWith("Petardo")).ToArray();
+            var chosen = petards[1];
+            var near = petards.Where(p => p != chosen && Vector3.Distance(p.transform.position, chosen.transform.position) < .11f)
+                .Select(p => p.GetComponentInChildren<Fuse>()).ToArray();
+            Assert.IsTrue(near.Any(f => Vector3.Distance(f.TipPosition, chosen.GetComponentInChildren<Fuse>().TipPosition) < .07f),
+                "no hay un vecino a 6,5 cm");
+            var lighter = Find<Lighter>();
+            var hand = Grab(lighter);
+            yield return Seconds(.3f);
+            var fuse = chosen.GetComponentInChildren<Fuse>();
+            yield return LightWith(hand, lighter, fuse, tilt);
+            // Un segundo más con la llama encima de la misma punta.
+            lighter.GetComponent<XRGrabInteractable>().activated.Invoke(new ActivateEventArgs());
+            yield return Seconds(1f);
+            Assert.IsEmpty(near.Where(f => f.Lit).Select(f => f.transform.parent.position).ToArray(), "prendió al vecino");
+            AssertNoErrors();
+            Object.Destroy(hand.gameObject);
+        }
+
+        [UnityTest]
+        public IEnumerator LosSueltosSinUsarTienenTope()
+        {
+            Find<StartNotice>().Close();
+            yield return Seconds(1f);
+            var table = Find<SupplyTable>();
+            int onTable = Firework.Live.Count;
+            Firework Spawn(string name, int i)
+            {
+                var prefab = table.prefabs.First(p => p.name == name);
+                return Object.Instantiate(prefab, new Vector3(-3f + i % 20 * .3f, .5f, -3f - i / 20 * .3f), Quaternion.identity)
+                    .GetComponent<Firework>();
+            }
+            // Estos son más viejos que todo lo demás y no se pueden sacar.
+            var held = Spawn("Petardo", 0);
+            var hand = Grab(held);
+            var lit = Spawn("Volcan", 1);
+            // Lejos: sus chispas prenden lo que tenga al lado.
+            lit.transform.position = lit.GetComponent<Rigidbody>().position = new Vector3(6f, .5f, -3f);
+            lit.GetComponentInChildren<Fuse>().Light();
+            var mortar = Firework.Live.OfType<Mortar>().First();
+            mortar.transform.position = mortar.GetComponent<Rigidbody>().position = new Vector3(-4f, .1f, -2f);
+            yield return Seconds(1f);
+            var loose = new List<Firework>();
+            for (int i = 0; i < SupplyTable.MaxLoose; i++) loose.Add(Spawn("Petardo", 2 + i));
+            yield return Seconds(1f);
+            // El mortero que quedó tirado ya se repuso en su lugar: ahora hay dos y cuenta como suelto.
+            yield return Seconds(table.restockSeconds + 1f);
+            Assert.IsTrue(mortar == null, "el mortero viejo era el más antiguo de los sueltos");
+            Assert.IsTrue(loose.All(f => f != null), "sacó de más");
+            var last = Spawn("Petardo", 50);
+            yield return Seconds(1f);
+            Assert.IsTrue(loose[0] == null, "no sacó el más viejo");
+            Assert.IsTrue(loose.Skip(1).All(f => f != null) && last != null);
+            Assert.IsTrue(held != null && lit != null, "sacó algo en uso");
+            Assert.AreEqual(1, Firework.Live.OfType<Mortar>().Count());
+            AssertNoErrors();
+            Object.Destroy(hand.gameObject);
+        }
+
+        [UnityTest]
+        public IEnumerator ElUnicoMorteroNoSeSaca()
+        {
+            Find<StartNotice>().Close();
+            yield return Seconds(1f);
+            var table = Find<SupplyTable>();
+            var mortar = Firework.Live.OfType<Mortar>().First();
+            // Sin reposición, así queda uno solo.
+            table.restockSeconds = 1000f;
+            mortar.transform.position = mortar.GetComponent<Rigidbody>().position = new Vector3(-4f, .1f, -2f);
+            yield return Seconds(1f);
+            var prefab = table.prefabs.First(p => p.name == "Petardo");
+            for (int i = 0; i < SupplyTable.MaxLoose + 5; i++)
+                Object.Instantiate(prefab, new Vector3(-3f + i % 20 * .3f, .5f, -3f - i / 20 * .3f), Quaternion.identity);
+            yield return Seconds(1f);
+            Assert.IsTrue(mortar != null);
+            AssertNoErrors();
         }
 
         /// <summary>Los Update de todo lo propio que está vivo en la escena.</summary>

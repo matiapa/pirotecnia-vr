@@ -1,16 +1,21 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
 namespace Pirotecnia
 {
     /// <summary>
     /// La mesa: un prefab por lugar (prefabs[i] en slots[i]). Repone cuando lo que había se alejó, se prendió o
     /// ya no existe, y sólo si el lugar está libre. Los restos gastados que nadie tiene en la mano no cuentan:
-    /// después de verse un rato se sacan.
+    /// después de verse un rato se sacan. Lo que queda tirado sin usar tiene un tope: al pasarlo se va lo más viejo.
     /// </summary>
     public sealed class SupplyTable : MonoBehaviour
     {
         const float Away = .6f, Clear = .15f, InPlace = .1f;
+
+        /// <summary>Sin usar y dejados por ahí, como mucho.</summary>
+        public const int MaxLoose = 40;
+        const float LooseEvery = .5f;
 
         public GameObject[] prefabs;
         public Transform[] slots;
@@ -27,6 +32,9 @@ namespace Pirotecnia
 
         readonly Collider[] found = new Collider[32];
         readonly List<Firework> remains = new List<Firework>(32);
+        // En orden de dejado: el primero es el más viejo.
+        readonly List<Firework> loose = new List<Firework>(128);
+        float looseWait;
         Place[] places;
 
         void Start()
@@ -54,6 +62,12 @@ namespace Pirotecnia
         void Update()
         {
             if (places == null) return;
+            looseWait -= Time.deltaTime;
+            if (looseWait <= 0f)
+            {
+                looseWait = LooseEvery;
+                LimitLoose();
+            }
             for (int i = 0; i < places.Length; i++)
             {
                 if (!Usable(i)) continue;
@@ -69,6 +83,56 @@ namespace Pirotecnia
                 places[i].wait += Time.deltaTime;
                 if (places[i].wait >= restockSeconds - 1e-3f && TryClear(i)) Spawn(i);
             }
+        }
+
+        /// <summary>Lo sin usar que anda suelto no se acumula sin fin: la mesa repone siempre.</summary>
+        void LimitLoose()
+        {
+            for (int i = loose.Count - 1; i >= 0; i--)
+                if (loose[i] == null || !IsLoose(loose[i])) loose.RemoveAt(i);
+            var live = Firework.Live;
+            int mortars = 0;
+            for (int i = 0; i < live.Count; i++)
+            {
+                if (live[i] is Mortar) mortars++;
+                if (IsLoose(live[i]) && !loose.Contains(live[i])) loose.Add(live[i]);
+            }
+            int extra = loose.Count - MaxLoose;
+            // El único mortero no se saca ni ocupa lugar en el tope.
+            if (mortars == 1)
+                for (int i = 0; i < loose.Count; i++)
+                    if (loose[i] is Mortar) extra--;
+            for (int i = 0; extra > 0 && i < loose.Count;)
+            {
+                var oldest = loose[i];
+                if (oldest is Mortar)
+                {
+                    if (mortars == 1)
+                    {
+                        i++;
+                        continue;
+                    }
+                    mortars--;
+                }
+                loose.RemoveAt(i);
+                Firework.Discard(oldest);
+                extra--;
+            }
+        }
+
+        /// <summary>Sin usar, fuera de su lugar de la mesa y sin nada ni nadie que lo sostenga.</summary>
+        bool IsLoose(Firework f)
+        {
+            if (f.Current != Firework.State.Idle) return false;
+            // En una mano o en la botella.
+            if (f.TryGetComponent(out XRGrabInteractable grab) && grab.isSelected) return false;
+            if (f.TryGetComponent(out Perch perch) && perch.Fixed) return false;
+            if (f is MortarShell shell && shell.Tube != null) return false;
+            if (f is Mortar mortar && mortar.Loaded != null) return false;
+            for (int i = 0; i < places.Length; i++)
+                if (places[i].item == f.gameObject && slots[i] != null)
+                    return (f.transform.position - slots[i].position).sqrMagnitude > Away * Away;
+            return true;
         }
 
         /// <summary>
