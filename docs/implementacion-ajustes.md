@@ -93,3 +93,4 @@
 - La primera pasada completa de play falló en 4: el menú medía el toque con tiempo real (ahora tiempo de juego, como
   el reinicio de la mesa) y dos tests dependían del orden.
 - Nada de esto está probado en el visor.
+- APK desde cero: 68.098.464 bytes, 0 errores, sin huecos. No se instaló en el visor.
