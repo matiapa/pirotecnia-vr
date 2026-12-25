@@ -8,6 +8,7 @@ Shader "Pirotecnia/Smoke"
         _Alpha ("Opacidad", Range(0,1)) = 0.3
         _Size ("Tamaño", Float) = 8
         _Seed ("Semilla", Float) = 0
+        _Squash ("Aplastado", Float) = 1
         [Toggle] _Billboard ("Mirar a la cámara", Float) = 1
         _Ambient ("Ambiente nocturno", Color) = (0.12,0.13,0.18,1)
     }
@@ -27,7 +28,7 @@ Shader "Pirotecnia/Smoke"
             #include "Flash.hlsl"
 
             float4 _Tint, _Ambient;
-            float _Alpha, _Size, _Seed, _Billboard;
+            float _Alpha, _Size, _Seed, _Billboard, _Squash;
 
             struct Attributes
             {
@@ -42,7 +43,7 @@ Shader "Pirotecnia/Smoke"
                 float4 positionCS : SV_POSITION;
                 float2 uv : TEXCOORD0;
                 float3 light : TEXCOORD1;
-                float alpha : TEXCOORD2;
+                float2 alpha : TEXCOORD2; // opacidad y altura sobre el piso
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
@@ -52,11 +53,16 @@ Shader "Pirotecnia/Smoke"
                 UNITY_SETUP_INSTANCE_ID(v);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
                 float3 posWS;
+                float fade = 1, height = 1;
                 if (_Billboard > 0.5)
                 {
                     float3 center = TransformObjectToWorld(float3(0, 0, 0));
                     float2 c = (v.uv - 0.5) * _Size;
-                    posWS = center + UNITY_MATRIX_V[0].xyz * c.x + UNITY_MATRIX_V[1].xyz * c.y;
+                    posWS = center + UNITY_MATRIX_V[0].xyz * c.x + UNITY_MATRIX_V[1].xyz * c.y * _Squash;
+                    // Una nube no puede taparle la cara a nadie ni cortarse contra el piso.
+                    fade = saturate((distance(center, _WorldSpaceCameraPos) - _Size * 0.25) / (_Size * 0.5));
+                    // Se mide por píxel: con cuatro vértices, recortarla acá dejaba un borde recto a ras del piso.
+                    height = posWS.y / (_Size * _Squash * 0.3);
                 }
                 else posWS = TransformObjectToWorld(v.positionOS.xyz);
                 o.positionCS = TransformWorldToHClip(posWS);
@@ -64,8 +70,9 @@ Shader "Pirotecnia/Smoke"
                 // El humo dispersa la luz: toma el color del destello, pero lavado.
                 float3 glow = FlashGlow(posWS);
                 glow = lerp(glow, dot(glow, float3(0.3, 0.6, 0.1)).xxx, 0.35);
-                o.light = (_Ambient.rgb + glow * 0.35) * _Tint.rgb * v.color.rgb;
-                o.alpha = _Alpha * v.color.a;
+                // Las nubes del cielo y la bruma se tienen que ver contra la noche aun sin destellos.
+                o.light = (_Ambient.rgb * (_Billboard > 0.5 ? 8.0 : 1.0) + glow * (_Billboard > 0.5 ? 0.6 : 0.35)) * _Tint.rgb * v.color.rgb;
+                o.alpha = float2(_Alpha * v.color.a * fade, height);
                 return o;
             }
 
@@ -85,7 +92,7 @@ Shader "Pirotecnia/Smoke"
                 float2 q = i.uv * 3.2 + _Seed;
                 float n = Noise(q) * 0.65 + Noise(q * 2.3 + 17) * 0.35;
                 float a = smoothstep(0.0, 0.9, 1 - length(p) - (n - 0.5) * 0.8);
-                return half4(i.light, a * saturate(n * n * 2.2) * i.alpha);
+                return half4(i.light, a * saturate(n * n * 2.2) * i.alpha.x * saturate(i.alpha.y));
             }
             ENDHLSL
         }

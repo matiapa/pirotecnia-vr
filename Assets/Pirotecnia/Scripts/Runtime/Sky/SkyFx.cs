@@ -12,6 +12,8 @@ namespace Pirotecnia
         public const int MaxBursts = 48;
         public const int MaxVertices = 150000;
         public const int MaxPuffs = 24;
+        /// <summary>Nubes de bruma a ras de la calle, dentro de las <see cref="MaxPuffs"/>.</summary>
+        public const int MaxHaze = 6;
         const int TownPuffs = 14;
         const float G = 9.81f;
         const int MinMeshBudget = StarMesh.MaxVertices / 4;
@@ -45,12 +47,12 @@ namespace Pirotecnia
             public int verts, generation;
         }
 
-        struct Puff
+        struct Cloud
         {
-            public bool active;
+            public bool active, haze;
             public FireOwner owner;
             public Vector3 pos;
-            public float start, life, size, alpha;
+            public float start, life, size, alpha, squash;
             public Color tint;
             public MaterialPropertyBlock block;
         }
@@ -83,7 +85,7 @@ namespace Pirotecnia
 
         readonly BurstSlot[] state = new BurstSlot[MaxBursts];
         readonly Slot[] slots = new Slot[MaxBursts];
-        readonly Puff[] puffs = new Puff[MaxPuffs];
+        readonly Cloud[] puffs = new Cloud[MaxPuffs];
         MaterialPropertyBlock captureBlock;
         Mesh puffMesh;
 
@@ -117,6 +119,16 @@ namespace Pirotecnia
             }
         }
 
+        public int HazeCount
+        {
+            get
+            {
+                int n = 0;
+                for (int i = 0; i < MaxPuffs; i++) if (puffs[i].active && puffs[i].haze) n++;
+                return n;
+            }
+        }
+
         static class Id
         {
             public static readonly int T = Shader.PropertyToID("_T"), Speed = Shader.PropertyToID("_Speed"),
@@ -135,7 +147,7 @@ namespace Pirotecnia
                 HeadBright = Shader.PropertyToID("_HeadBright"), Branch = Shader.PropertyToID("_Branch"),
                 SplitRate = Shader.PropertyToID("_SplitRate"),
                 CrossArms = Shader.PropertyToID("_CrossArms"), Seed = Shader.PropertyToID("_Seed"),
-                Alpha = Shader.PropertyToID("_Alpha"), Tint = Shader.PropertyToID("_Tint");
+                Alpha = Shader.PropertyToID("_Alpha"), Squash = Shader.PropertyToID("_Squash"), Tint = Shader.PropertyToID("_Tint");
         }
 
         void Awake() => Instance = this;
@@ -278,6 +290,7 @@ namespace Pirotecnia
                 block.SetFloat(Id.Size, size);
                 block.SetFloat(Id.Alpha, alpha);
                 block.SetColor(Id.Tint, puffs[i].tint);
+                block.SetFloat(Id.Squash, puffs[i].squash);
                 Graphics.DrawMesh(puffMesh, Matrix4x4.Translate(puffs[i].pos + Wind * age), smokeMaterial, 0, null, 0, block, false, false);
             }
         }
@@ -487,26 +500,46 @@ namespace Pirotecnia
             int count = def.stars > 80 && SmokeScale >= 1f ? 2 : 1;
             for (int n = 0; n < count; n++)
             {
-                int index = TakePuff(owner);
-                if (index < 0) return;
-                if (puffMesh == null) puffMesh = BuildQuad();
                 float spread = def.speed / Mathf.Max(def.drag, .5f) * .25f;
-                puffs[index].active = true;
-                puffs[index].owner = owner;
-                puffs[index].pos = pos + new Vector3(rng.Next() - .5f, rng.Next() - .5f, rng.Next() - .5f) * (2f * spread);
-                puffs[index].start = Time.time;
-                puffs[index].life = 12f + 8f * rng.Next();
-                puffs[index].size = 6f + spread * 1.6f + 3f * rng.Next();
-                puffs[index].alpha = def.pattern == StarPattern.Salute ? .4f : .26f;
-                puffs[index].tint = Color.Lerp(new Color(.55f, .55f, .6f), def.colorA, .12f);
-                puffs[index].block ??= new MaterialPropertyBlock();
-                puffs[index].block.SetFloat(Id.Seed, rng.Next() * 10f);
+                var at = pos + new Vector3(rng.Next() - .5f, rng.Next() - .5f, rng.Next() - .5f) * (2f * spread);
+                if (!AddPuff(at, 6f + spread * 1.6f + 3f * rng.Next(), def.pattern == StarPattern.Salute ? .75f : .65f, 1f,
+                    12f + 8f * rng.Next(), Color.Lerp(new Color(.72f, .72f, .76f), def.colorA, .12f), rng.Next() * 10f, owner, false))
+                    return;
             }
         }
 
-        int TakePuff(FireOwner owner)
+        /// <summary>
+        /// Una nube suelta (la de una torta) o, con <paramref name="haze"/>, un jirón de bruma a ras del piso.
+        /// Cuenta para el mismo cupo que el humo de los estallidos.
+        /// </summary>
+        public void Puff(Vector3 pos, float size, float alpha, float life, FireOwner owner, bool haze = false) =>
+            AddPuff(pos, size, alpha, haze ? .3f : .75f, life, new Color(.72f, .72f, .76f), Random.value * 10f, owner, haze);
+
+        bool AddPuff(Vector3 pos, float size, float alpha, float squash, float life, Color tint, float seed, FireOwner owner,
+            bool haze)
         {
-            int free = -1, active = 0, oldestTown = -1, oldest = -1;
+            int index = TakePuff(owner, haze);
+            if (index < 0) return false;
+            Prepare();
+            if (puffMesh == null) puffMesh = BuildQuad();
+            puffs[index].active = true;
+            puffs[index].haze = haze;
+            puffs[index].owner = owner;
+            puffs[index].pos = pos;
+            puffs[index].start = Time.time;
+            puffs[index].life = life;
+            puffs[index].size = size;
+            puffs[index].alpha = alpha;
+            puffs[index].squash = squash;
+            puffs[index].tint = tint;
+            puffs[index].block ??= new MaterialPropertyBlock();
+            puffs[index].block.SetFloat(Id.Seed, seed);
+            return true;
+        }
+
+        int TakePuff(FireOwner owner, bool haze)
+        {
+            int free = -1, active = 0, hazes = 0, oldestTown = -1, oldest = -1;
             for (int i = 0; i < MaxPuffs; i++)
             {
                 if (!puffs[i].active)
@@ -515,11 +548,15 @@ namespace Pirotecnia
                     continue;
                 }
                 active++;
+                if (puffs[i].haze) hazes++;
                 if (puffs[i].owner == FireOwner.Town && (oldestTown < 0 || puffs[i].start < puffs[oldestTown].start)) oldestTown = i;
                 if (oldest < 0 || puffs[i].start < puffs[oldest].start) oldest = i;
             }
+            // La bruma tiene su cupo aparte del de los estallidos del pueblo, o no entraría nunca a las doce.
+            if (haze)
+                return hazes < Mathf.CeilToInt(MaxHaze * SmokeScale) && active < Mathf.CeilToInt(MaxPuffs * SmokeScale) ? free : -1;
             // Con el humo recortado el cupo es menor: lo nuevo pisa lo viejo en vez de sumar.
-            if (owner == FireOwner.Town) return active >= Mathf.CeilToInt(TownPuffs * SmokeScale) ? -1 : free;
+            if (owner == FireOwner.Town) return active - hazes >= Mathf.CeilToInt(TownPuffs * SmokeScale) ? -1 : free;
             if (free >= 0 && active < Mathf.CeilToInt(MaxPuffs * SmokeScale)) return free;
             return oldestTown >= 0 ? oldestTown : oldest;
         }

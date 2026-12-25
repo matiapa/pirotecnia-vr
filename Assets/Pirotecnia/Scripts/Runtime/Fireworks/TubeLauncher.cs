@@ -92,6 +92,9 @@ namespace Pirotecnia
             float seconds = effect.IsCarrier ? effect.life : Ballistics.ApexTime(speed, drag, G) * .95f;
             var velocity = dir * speed;
             Projectile.Launch(effect, from, velocity, seconds, owner, this, tail);
+            // La nube de la torta: arriba de quien la mira, para no taparle la vista.
+            if (!handheld && Shots % 10 == 0 && SkyFx.Instance != null)
+                SkyFx.Instance.Puff(Mouth + Vector3.up * 4f, 4.5f, .4f, 14f, owner);
             Shots++;
             Fired?.Invoke(velocity);
 

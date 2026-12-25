@@ -31,6 +31,7 @@ namespace Pirotecnia
         NochebuenaClock clock;
         float since = -1f, next = 4f;
         int volley, seeds;
+        float haze;
 
         void Start()
         {
@@ -78,6 +79,8 @@ namespace Pirotecnia
                 next /= Mathf.Max(.05f, pace);
             }
 
+            Haze(dt);
+
             float now = Time.time;
             for (int i = 0; i < Pending; i++)
             {
@@ -85,6 +88,20 @@ namespace Pirotecnia
                 shots[i].active = false;
                 Burst(shots[i].def, shots[i].pos, shots[i].seed);
             }
+        }
+
+        /// <summary>Cuando todo el pueblo está tirando, el humo baja y se queda en la calle.</summary>
+        void Haze(float dt)
+        {
+            if (intensity < .6f) return;
+            haze -= dt;
+            if (haze > 0f) return;
+            haze = 2.5f;
+            var sky = SkyFx.Instance;
+            if (sky == null) return;
+            // Nace contra el viento, así la cruza.
+            var at = new Vector3(Random.Range(-16f, 10f), Random.Range(.9f, 1.8f), Random.Range(-1f, 7f));
+            sky.Puff(at, Random.Range(10f, 14f), .26f, 24f, FireOwner.Town, true);
         }
 
         void Fire()
