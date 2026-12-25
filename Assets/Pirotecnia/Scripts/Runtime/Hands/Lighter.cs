@@ -7,13 +7,15 @@ namespace Pirotecnia
     /// <summary>
     /// El encendedor. Gatillo: llama (es un HeatSource). Si se suelta se apaga y vuelve en un segundo al
     /// cinturón, a la derecha del jugador. No es un Firework: ninguna limpieza se lo lleva.
+    /// En la mano no choca con nada: la llama tiene que llegar a mechas casi al ras de la mesa o del piso sin que la
+    /// base haga tope ni voltee lo que hay alrededor (la mano de verdad tampoco encuentra nada ahí).
     /// El cuerpo (malla y colliders) lo pone el prefab; la llama se arma sola.
     /// </summary>
     [RequireComponent(typeof(XRGrabInteractable))]
     public sealed class Lighter : MonoBehaviour
     {
         const float ReturnSeconds = 1f, BeltHeight = .9f, BeltRight = .25f, BeltForward = .1f,
-            TurnStart = 40f, TurnStop = 5f, LightPower = .3f;
+            TurnStart = 40f, TurnStop = 5f, LightPower = .3f, HeatRadius = .04f;
 
         static readonly Color Glow = new Color(1f, .6f, .22f);
 
@@ -53,8 +55,13 @@ namespace Pirotecnia
             BuildFlame();
             grab.activated.AddListener(_ => SetFlame(true));
             grab.deactivated.AddListener(_ => SetFlame(false));
+            grab.selectEntered.AddListener(_ => body.excludeLayers = ~0);
             // Al pasarlo de mano también se apaga: el gatillo de la nueva no está apretado.
-            grab.selectExited.AddListener(_ => SetFlame(false));
+            grab.selectExited.AddListener(_ =>
+            {
+                body.excludeLayers = 0;
+                SetFlame(false);
+            });
         }
 
         void Start() => colliders = GetComponentsInChildren<Collider>();
@@ -176,6 +183,8 @@ namespace Pirotecnia
             point.transform.SetParent(transform, false);
             point.transform.localPosition = flamePoint + Vector3.up * .015f;
             heat = point.AddComponent<HeatSource>();
+            // Más generoso que el resto: con la llama en la mano alcanza con arrimarla.
+            heat.radius = HeatRadius;
 
             var material = Resources.Load<Material>("Chispa");
             flame = BuildSystem(flameRoot.gameObject, material, 32, 220f, ParticleSystemSimulationSpace.Local);
