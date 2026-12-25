@@ -16,10 +16,12 @@ namespace Pirotecnia.EditorTools
 
         public void OnPostGenerateGradleAndroidProject(string path)
         {
-            foreach (var manifest in new[] { path, Path.Combine(path, "..", "launcher") }
-                .Select(root => Path.Combine(root, "src", "main", "AndroidManifest.xml")))
+            // path es unityLibrary. Los paquetes reparten lo suyo en varios manifiestos (el de XR va en una librería aparte).
+            foreach (var manifest in Directory.GetFiles(Path.GetFullPath(Path.Combine(path, "..")), "AndroidManifest.xml",
+                SearchOption.AllDirectories))
             {
-                if (!File.Exists(manifest)) continue;
+                // Lo de build/ lo genera Gradle a partir de estos.
+                if (manifest.Replace('\\', '/').Contains("/build/")) continue;
                 var document = XDocument.Load(manifest);
                 if (Clean(document)) document.Save(manifest);
             }

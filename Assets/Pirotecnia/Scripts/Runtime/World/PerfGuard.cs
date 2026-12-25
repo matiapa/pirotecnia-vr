@@ -1,6 +1,7 @@
 using Pirotecnia.Core;
 using UnityEngine;
-using UnityEngine.XR;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace Pirotecnia
 {
@@ -28,7 +29,9 @@ namespace Pirotecnia
             Fx.SmokeScale = PerfGovernor.Smoke(level);
             if (town == null) town = FindAnyObjectByType<TownFireworks>();
             if (town != null) town.pace = PerfGovernor.TownPace(level);
-            if (!Application.isEditor) XRSettings.eyeTextureResolutionScale = PerfGovernor.RenderScale(level);
+            // Por el perfil: URP pisa en cada cuadro la escala que se ponga en XRSettings.
+            if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset pipeline)
+                pipeline.renderScale = PerfGovernor.RenderScale(level);
         }
 
         void Update()

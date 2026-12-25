@@ -7,6 +7,7 @@ using NUnit.Framework;
 using Pirotecnia.Core;
 using UnityEngine;
 using UnityEngine.Profiling;
+using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.XR.Interaction.Toolkit;
@@ -347,9 +348,13 @@ namespace Pirotecnia.Tests
             for (int i = 0; i < 40; i++)
                 Assert.GreaterOrEqual(sky.Burst(effect, new Vector3(i, 40f, 30f), Vector3.zero, i + 1, FireOwner.Player), 0);
             Assert.AreEqual(40, sky.ActiveCount);
+            // URP pisa XRSettings en cada cuadro: la resolución se baja desde el perfil.
+            var pipeline = (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline;
+            Assert.AreEqual(.8f, pipeline.renderScale, 1e-4f);
             Assert.LessOrEqual(sky.SmokeCount, Mathf.CeilToInt(SkyFx.MaxPuffs * PerfGovernor.Smoke(PerfGovernor.MaxLevel)));
             guard.Apply(0);
             Assert.AreEqual(1f, town.pace);
+            Assert.AreEqual(1f, pipeline.renderScale, 1e-4f);
         }
 
         [UnityTest]
