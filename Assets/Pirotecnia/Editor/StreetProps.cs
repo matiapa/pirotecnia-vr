@@ -154,6 +154,45 @@ namespace Pirotecnia.EditorTools
             solid.Xform = Matrix4x4.identity;
         }
 
+        /// <summary>Alto y angosto: molde de papel, copa apenas más ancha, glaseado chorreado, frutas y almendras.</summary>
+        static void PanDulce(MeshKit kit, Vector3 at)
+        {
+            Vector2 Round(float r) => new Vector2(r, r);
+            var paper = C(0x7a4a26);
+            var cream = C(0xe6d3a4);
+            // El papel plisado, con su guarda clara y lunares.
+            const int Sides = 24;
+            kit.Loft(new[] { at, at + V(0f, .125f, 0f) }, new[] { Round(.066f), Round(.072f) }, Sides,
+                (r, a) => Mathf.RoundToInt(a * Sides / (Mathf.PI * 2f)) % 2 == 0 ? paper : paper * .72f, true, false);
+            kit.Tube(at + V(0f, .035f, 0f), at + V(0f, .075f, 0f), .0692f, .0711f, Sides, cream, false, false);
+            for (int i = 0; i < 12; i++)
+            {
+                float a = i * Mathf.PI / 6f;
+                kit.Ellipsoid(at + V(Mathf.Cos(a) * .0705f, .055f, Mathf.Sin(a) * .0705f), V(.007f, .007f, .007f), 6, 4, C(0xa8231e));
+            }
+            var crust = C(0x9c5a22);
+            kit.Loft(new[] { at + V(0f, .118f, 0f), at + V(0f, .14f, 0f), at + V(0f, .166f, 0f), at + V(0f, .188f, 0f), at + V(0f, .2f, 0f) },
+                new[] { Round(.072f), Round(.081f), Round(.071f), Round(.045f), Round(.012f) }, Sides, (r, a) => crust, false, true);
+            // Glaseado: un casquete apenas por fuera de la masa y gotas de distinto largo.
+            var icing = C(0xf4f0e6);
+            kit.Loft(new[] { at + V(0f, .167f, 0f), at + V(0f, .19f, 0f), at + V(0f, .203f, 0f) },
+                new[] { Round(.0725f), Round(.046f), Round(.012f) }, Sides, (r, a) => icing, false, true);
+            for (int i = 0; i < 11; i++)
+            {
+                float a = i * Mathf.PI * 2f / 11f, drop = .01f + .005f * ((i * 5) % 4);
+                kit.Ellipsoid(at + V(Mathf.Cos(a) * .0725f, .168f - drop * .7f, Mathf.Sin(a) * .0725f), V(.009f, drop, .009f), 7, 5, icing);
+            }
+            var fruit = new[] { C(0xc4201c), C(0x3f8a2a), C(0xe8a020) };
+            for (int i = 0; i < 9; i++)
+            {
+                float a = i * 2.4f, d = .012f + .042f * ((i * 4) % 9) / 9f;
+                float h = Mathf.Lerp(.206f, .187f, d / .05f);
+                var spot = at + V(Mathf.Cos(a) * d, h, Mathf.Sin(a) * d);
+                if (i % 3 == 2) kit.Ellipsoid(spot, V(.012f, .005f, .007f), 7, 4, C(0xc99a62));
+                else kit.Box(spot, V(.011f, .01f, .011f), fruit[(i / 3 + i) % 3]);
+            }
+        }
+
         /// <summary>La mesa de la familia: mantel, sidra, pan dulce, turrón, copas y platos.</summary>
         static void Feast(MeshKit kit)
         {
@@ -206,24 +245,11 @@ namespace Pirotecnia.EditorTools
                     LabelArt.Uv("Sidra"), 3);
                 kit.Tube(at + V(0f, .245f, 0f), at + V(0f, .301f, 0f), .0175f, .017f, 12, gold, false, true);
             }
-            // Pan dulce: el papel abajo y la copa dorada con fruta abrillantada.
-            var bread = V(.05f, Top, -.02f);
-            kit.Tube(bread, bread + V(0f, .085f, 0f), .098f, .11f, 18, C(0xb4232a), true, false);
-            kit.Tube(bread + V(0f, .03f, 0f), bread + V(0f, .045f, 0f), .1045f, .107f, 18, gold, false, false);
-            var crust = C(0xb06a28);
-            kit.Loft(new[] { bread + V(0f, .08f, 0f), bread + V(0f, .12f, 0f), bread + V(0f, .15f, 0f), bread + V(0f, .172f, 0f), bread + V(0f, .182f, 0f) },
-                new[] { new Vector2(.108f, .108f), new Vector2(.12f, .12f), new Vector2(.1f, .1f), new Vector2(.06f, .06f), new Vector2(.012f, .012f) },
-                18, (r, a) => r > 2 ? crust * .75f : crust, false, true);
-            var fruit = new[] { C(0xd42a20), C(0x3f8a2a), C(0xf0d060), C(0xf6f0e0) };
-            for (int i = 0; i < 22; i++)
-            {
-                float a = i * 2.4f, d = .02f + .075f * ((i * 7) % 11) / 11f;
-                float h = Mathf.Lerp(.185f, .135f, d / .1f);
-                kit.Box(bread + V(Mathf.Cos(a) * d, h, Mathf.Sin(a) * d), V(.014f, .012f, .014f), fruit[i % 4]);
-            }
+            PanDulce(kit, V(.05f, Top, -.02f));
             // Turrón, garrapiñada y una ensalada de fruta.
             for (int i = 0; i < 5; i++) kit.Box(V(.3f + i * .034f, Top + .014f, -.2f), V(.028f, .028f, .11f), C(0xf2e8cf));
             kit.Box(V(.37f, Top + .002f, -.2f), V(.24f, .004f, .15f), C(0x9aa0a6));
+            var fruit = new[] { C(0xd42a20), C(0x3f8a2a), C(0xf0d060) };
             var bowl = V(-.08f, Top, .22f);
             kit.Tube(bowl, bowl + V(0f, .07f, 0f), .06f, .12f, 16, C(0xb8ccd4), true, false);
             kit.Disc(bowl + V(0f, .055f, 0f), Vector3.up, .108f, 16, C(0xe08a2a));

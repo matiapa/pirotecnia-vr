@@ -54,6 +54,48 @@ namespace Pirotecnia.EditorTools
         }
 
         /// <summary>
+        /// captures/bordes-&lt;nombre&gt;.png: el mismo estallido a 20 m (arriba) y a 65 m (abajo); a la derecha,
+        /// un recorte ampliado 4 veces sin suavizar, para ver si asoma el borde de algún quad.
+        /// </summary>
+        public static void Edges()
+        {
+            const int Size = 800, Crop = 200;
+            CatalogBuilder.BuildEffects();
+            Directory.CreateDirectory(Folder);
+            var go = new GameObject("SkyFx de capturas") { hideFlags = HideFlags.HideAndDontSave };
+            var sky = go.AddComponent<SkyFx>();
+            using var shot = new SkyShot(Size);
+            foreach (var name in new[] { "Palmera", "Sauce", "Crisantemo", "CrossetteRoja" })
+            {
+                var def = CatalogBuilder.Load(name);
+                float time = def.pattern == StarPattern.Crossette ? def.splitTime + .45f : def.life * .5f;
+                var sheet = new Canvas(Size * 2, Size * 2);
+                for (int row = 0; row < 2; row++)
+                {
+                    float distance = row == 0 ? 20f : 65f;
+                    shot.Frame(def);
+                    var camera = shot.Camera;
+                    camera.transform.position = new Vector3(0f, camera.transform.position.y * distance / SkyShot.Distance, -distance);
+                    // Cerca, campo ancho como el del visor.
+                    camera.fieldOfView = row == 0 ? 90f : 60f;
+                    sky.RenderAt(def, Vector3.zero, time, 7, camera);
+                    var full = shot.Render();
+                    var zoom = new Color32[Size * Size];
+                    // Un recorte corrido del centro: ahí están las puntas y las colas.
+                    int x0 = Size * 7 / 16, y0 = Size * 7 / 16;
+                    for (int y = 0; y < Size; y++)
+                        for (int x = 0; x < Size; x++)
+                            zoom[y * Size + x] = full[(y0 + y * Crop / Size) * Size + x0 + x * Crop / Size];
+                    sheet.Paste(full, Size, 0, (1 - row) * Size);
+                    sheet.Paste(zoom, Size, Size, (1 - row) * Size);
+                }
+                sheet.Save(Path.Combine(Folder, $"bordes-{def.name}.png"));
+            }
+            Object.DestroyImmediate(go);
+            Debug.Log("Capturas en " + Folder);
+        }
+
+        /// <summary>
         /// captures/objetos.png: todos los prefabs sobre una mesa, con luz neutra. Fila de atrás, las tortas.
         /// captures/objetos-chicos.png: de cerca, los de mano y las bombas.
         /// </summary>

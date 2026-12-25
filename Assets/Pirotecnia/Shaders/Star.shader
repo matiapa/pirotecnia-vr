@@ -45,7 +45,7 @@ Shader "Pirotecnia/Star"
                 float4 positionCS : SV_POSITION;
                 float2 uv : TEXCOORD0;
                 float3 color : TEXCOORD1;
-                float2 coreKind : TEXCOORD2;
+                float3 coreKind : TEXCOORD2; // núcleo, tipo, medio segmento de la cápsula
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
@@ -135,7 +135,7 @@ Shader "Pirotecnia/Star"
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
                 o.uv = v.part.yz;
                 o.color = 0;
-                o.coreKind = float2(0, v.part.w);
+                o.coreKind = float3(0, v.part.w, 0);
                 o.positionCS = float4(0, 0, 0, 1);
 
                 int kind = (int)(v.part.w + 0.5);
@@ -199,11 +199,21 @@ Shader "Pirotecnia/Star"
                         width = _Size * _TrailWidth * (1.0 - 0.35 * u);
                         bright = t < headEnd ? Fade(t, headEnd) * lerp(1.0, 0.6, u) : 0;
                     }
+                    if (_Branch > 0.5)
+                    {
+                        // De cerca las ramas se hacían tubos macizos: más finas y tenues. Desde 60 m, igual que siempre.
+                        float near = 1.0 - smoothstep(25.0, 60.0, distance(p, _WorldSpaceCameraPos));
+                        width *= 1.0 - 0.5 * near;
+                        bright *= 1.0 - 0.3 * near;
+                    }
                     width = MinRadius(p, width, bright);
                     // En las ramas (palmera) la estela queda dorada: el otro color es sólo la punta.
                     o.color = StarColor(_Branch > 0.5 ? 0.0 : ts / s.life, v.flags.x) * bright;
                     o.coreKind.x = saturate(1.0 - u * 4.0) * saturate(1.0 - t / 0.5) * bright * 0.5;
                     p += SideOf(tangent, p) * (v.part.y * width);
+                    // Las filas de las puntas se estiran un ancho: ahí el fragment redondea y apaga, sin corte recto.
+                    if (u <= 0.0 || u >= 1.0) p += normalize(tangent + float3(0, 1e-5, 0)) * (u <= 0.0 ? width : -width);
+                    o.uv = float2(v.part.y, u);
                 }
                 else if (kind == KIND_SPARK)
                 {
@@ -235,8 +245,13 @@ Shader "Pirotecnia/Star"
                     float len = length(along);
                     float3 axis = len > 1e-4 ? along / len : UNITY_MATRIX_V[1].xyz;
                     float3 side = SideOf(axis, pNow);
-                    float3 end = v.part.z > 0 ? pNow + axis * radius : pPrev - axis * radius;
-                    p = end + side * (v.part.y * radius);
+                    // El quad es algo más grande que la chispa: el brillo llega a 0 antes del borde.
+                    float quad = radius * 1.25;
+                    float3 end = v.part.z > 0 ? pNow + axis * quad : pPrev - axis * quad;
+                    p = end + side * (v.part.y * quad);
+                    float stretch = 0.5 * length(pNow - pPrev) / max(quad, 1e-5);
+                    o.uv = float2(v.part.y, v.part.z * (1.0 + stretch));
+                    o.coreKind.z = stretch;
                     float tn = _Branch > 0.5 ? 0.0 : saturate(te / life);
                     float3 hot = _Carrier > 0.5 ? _ColorB.rgb : StarColor(tn, v.flags.x);
                     o.color = hot * lerp(float3(1, 1, 1), float3(0.8, 0.45, 0.25), k * k) * bright;
@@ -296,14 +311,19 @@ Shader "Pirotecnia/Star"
                 if (kind == KIND_TRAIL)
                 {
                     float x = i.uv.x * i.uv.x;
-                    float glow = (1.0 - x) * (1.0 - x);
-                    col = i.color * glow + core * saturate(1.0 - x * 6.0);
+                    // Distancia a cada punta medida en medios anchos, a partir de las derivadas de pantalla.
+                    float perHalfWidth = fwidth(i.uv.x) / max(fwidth(i.uv.y), 1e-5);
+                    float tip = saturate(1.0 - min(i.uv.y, 1.0 - i.uv.y) * perHalfWidth * 0.5);
+                    float fall = saturate(1.0 - x - tip * tip);
+                    col = i.color * (fall * fall) + core * saturate(1.0 - (x + tip * tip) * 6.0);
                 }
                 else if (kind == KIND_SPARK)
                 {
-                    float2 q = i.uv * i.uv;
-                    float glow = saturate(1.0 - q.x) * saturate(1.0 - q.y);
-                    col = i.color * glow + core * glow * glow;
+                    // Redonda: distancia al segmento de la cápsula, en radios.
+                    float past = max(abs(i.uv.y) - i.coreKind.z, 0.0);
+                    float glow = saturate(1.0 - (i.uv.x * i.uv.x + past * past) * 1.2);
+                    glow *= glow;
+                    col = i.color * (glow * 1.15) + core * glow * glow;
                 }
                 else
                 {

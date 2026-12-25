@@ -17,8 +17,8 @@ Correr `BuildAll` dos veces no deja diferencias (salvo `.vscode/settings.json`, 
 ## Topes (mundo quieto, `Logs/topes.txt`)
 | | Draw calls | Triángulos | Tope |
 |---|---|---|---|
-| Sin la mesa | 50 | 123.872 | 120 / 250.000 |
-| Con la mesa | 103 | 140.542 | 120 / 250.000 |
+| Sin la mesa | 50 | 125.058 | 120 / 250.000 |
+| Con la mesa | 103 | 141.728 | 120 / 250.000 |
 
 Las draw calls se cuentan como renderers (sin partículas); falta medirlo en el visor.
 
@@ -55,3 +55,29 @@ Las draw calls se cuentan como renderers (sin partículas); falta medirlo en el 
 - Escena: `Assets/Pirotecnia/Scenes/Nochebuena.unity`, única en EditorBuildSettings.
 - El aviso se cierra con cualquiera de los dos gatillos (espacio o clic en el editor); ahí arranca el reloj (3 min a las doce).
 - Probar con visor: altura de la mesa, tamaño del aviso, ganchos, teletransporte y medir FPS a la medianoche.
+
+## Correcciones de la revisión
+
+### Chispas y estelas de cerca (`Shaders/Star.shader`)
+- Chispas: eran rombos de borde duro. Ahora la caída es radial respecto del segmento de la cápsula y llega a 0 antes del
+  borde del quad (el quad creció un 25 %; los vértices son los mismos y no hay texturas).
+- Estelas: las filas extremas se estiran un ancho y el fragment redondea y desvanece las dos puntas.
+- Ramas de palmera: por debajo de 60 m se afinan (hasta 50 %) y bajan de brillo (hasta 30 %). Desde 60 m no cambian.
+- `CaptureTool.Edges` genera `captures/bordes-{Palmera,Sauce,Crisantemo,CrossetteRoja}.png` (20 m y 65 m, con recorte x4).
+- Queda una muesca muy leve en el cruce de los brazos de las crossettes, visible sólo ampliado.
+- El quad más grande suma algo de overdraw en las chispas; falta medirlo en el visor.
+
+### Pan dulce (`Editor/StreetProps.cs`)
+Más alto que ancho, molde de papel marrón plisado con guarda clara, copa apenas más ancha, glaseado chorreado, frutas
+y almendras.
+
+### Comandos y salidas
+```
+tools/unity.sh run Pirotecnia.EditorTools.CaptureTool.Edges     exit=0
+tools/unity.sh run Pirotecnia.EditorTools.CaptureTool.Effects   exit=0
+tools/unity.sh run Pirotecnia.EditorTools.SceneBuilder.BuildAll exit=0
+tools/unity.sh run Pirotecnia.EditorTools.CaptureTool.Street    exit=0
+tools/unity.sh edit SceneTests   tests: 6 ok: 6 fallan: 0 omitidos: 0
+tools/unity.sh edit SkyTests     tests: 13 ok: 13 fallan: 0 omitidos: 0
+```
+La suite de Play no se volvió a correr después de estos cambios.
