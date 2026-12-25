@@ -65,3 +65,11 @@
 - Física: `BlastInfo.explosive`. El alcance del empuje crece con la raíz cúbica; el de prender mechas NO cambia
   (decisión: "no cambia mechas"). Tope 16 m/s. Destello y fogonazo crecen con la raíz cuadrada, y el destello no
   pasa de 3,5 de potencia.
+
+### Silbidos
+- `SoundId.ShellWhistle` (al final), 4 alturas, 4,6 s, baja de tono; semilla propia.
+- `SoundField.PlayMoving/Move/Playing`: suena una vez desde el principio, sigue al proyectil, no le saca la voz a un
+  estallido; si pierde la voz no vuelve. Se corta con fundido de 50 ms al abrir, rebotar o cancelar.
+- Mortero siempre; torta el primero y hasta 4 a la vez; candela 1 de 3 y bajito; pueblo 1 de 4 y hasta 2.
+- Decisión: el silbido no se retrasa por distancia (arranca con el tiro y se corta cuando se ve abrir).
+- `edit SoundTests` 9/9, `play WhistleTests` 7/7.

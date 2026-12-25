@@ -87,3 +87,9 @@ MonoBehaviour:
   - id: 17
     clips:
     - {fileID: 8300000, guid: d2f377eeed9f64b4da984ba049e55f9b, type: 3}
+  - id: 18
+    clips:
+    - {fileID: 8300000, guid: 7071d6b906b9647d4955bc93ebd7dda2, type: 3}
+    - {fileID: 8300000, guid: a1403e24d89d24fa086a85be4328881a, type: 3}
+    - {fileID: 8300000, guid: 62ee5d7365e1b44ceabdffbe0725957e, type: 3}
+    - {fileID: 8300000, guid: 487b42ab7c1e64447bde9484371691af, type: 3}

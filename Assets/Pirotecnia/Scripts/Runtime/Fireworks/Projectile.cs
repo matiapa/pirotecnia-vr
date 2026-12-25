@@ -23,7 +23,7 @@ namespace Pirotecnia
             public EffectDef def, tail;
             public Vector3 p0, v0, last;
             public float drag, start, seconds;
-            public int handle, seed;
+            public int handle, seed, whistle;
             public FireOwner owner;
             public Component source;
         }
@@ -31,7 +31,7 @@ namespace Pirotecnia
         static readonly Flight[] flights = new Flight[Max];
         static readonly RaycastHit[] hits = new RaycastHit[8];
         static Projectile driver;
-        static int seeds;
+        static int seeds, variant;
 
         /// <summary>Tiros del jugador que no entraron (no tiene que pasar nunca).</summary>
         public static int RejectedPlayer { get; private set; }
@@ -65,10 +65,10 @@ namespace Pirotecnia
 
         /// <summary>
         /// burstTime: segundos de vuelo. source: quién lo tiró; no choca con él y si lo destruyen el tiro se corta.
-        /// tail: la cola de subida de lo que no es portador.
+        /// tail: la cola de subida de lo que no es portador. whistle: volumen del silbido; 0, no silba.
         /// </summary>
         public static void Launch(EffectDef def, Vector3 pos, Vector3 vel, float burstTime, FireOwner owner,
-            Component source = null, EffectDef tail = null)
+            Component source = null, EffectDef tail = null, float whistle = 0f)
         {
             if (def == null) return;
             EnsureDriver();
@@ -86,6 +86,26 @@ namespace Pirotecnia
             Begin(ref flights[i], pos, vel, burstTime);
             // El golpe de salida de los portadores es su propio sonido.
             if (def.IsCarrier) Sound(def.burstSound, pos, def.soundPower);
+            if (whistle <= 0f || SoundField.Instance == null) return;
+            // Dos tiros seguidos nunca salen con la misma altura.
+            variant = (variant + UnityEngine.Random.Range(1, 4)) % 4;
+            flights[i].whistle = SoundField.Instance.PlayMoving(SoundId.ShellWhistle, pos, variant, whistle);
+        }
+
+        /// <summary>Tiros de ese dueño que vienen silbando.</summary>
+        public static int Whistling(FireOwner owner)
+        {
+            var field = SoundField.Instance;
+            if (field == null) return 0;
+            int n = 0;
+            for (int i = 0; i < Max; i++)
+                if (flights[i].active && flights[i].owner == owner && field.Playing(flights[i].whistle)) n++;
+            return n;
+        }
+
+        static void Hush(int handle)
+        {
+            if (handle > 0 && SoundField.Instance != null) SoundField.Instance.Stop(handle, .05f);
         }
 
         /// <summary>Corta lo que tiró ese artefacto, sin estallido.</summary>
@@ -103,6 +123,7 @@ namespace Pirotecnia
         static void Drop(int i)
         {
             if (SkyFx.Instance != null) SkyFx.Instance.Cut(flights[i].handle);
+            Hush(flights[i].whistle);
             flights[i] = default;
         }
 
@@ -158,6 +179,8 @@ namespace Pirotecnia
                 {
                     var velocity = Ballistics.Velocity(f.v0, f.drag, gravity, t);
                     if (SkyFx.Instance != null) SkyFx.Instance.Cut(f.handle);
+                    Hush(f.whistle);
+                    f.whistle = 0;
                     point += normal * .04f;
                     if (f.bounced || due) End(i, point, Vector3.zero);
                     else
@@ -168,6 +191,7 @@ namespace Pirotecnia
                     continue;
                 }
                 f.last = next;
+                if (f.whistle > 0 && SoundField.Instance != null) SoundField.Instance.Move(f.whistle, next);
                 if (!due) continue;
                 // Un portador que rebotó sigue encendido: hay que apagarlo.
                 if (f.bounced && SkyFx.Instance != null) SkyFx.Instance.Cut(f.handle);
@@ -204,6 +228,7 @@ namespace Pirotecnia
         static void End(int i, Vector3 pos, Vector3 velocity)
         {
             var f = flights[i];
+            Hush(f.whistle);
             flights[i] = default;
             var def = f.def;
             bool low = pos.y < LowAir;

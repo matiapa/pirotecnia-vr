@@ -108,7 +108,7 @@ namespace Pirotecnia
             var axis = transform.up;
             var mouth = Mouth;
             Projectile.Launch(effect, mouth + axis * .05f, axis * speed, Ballistics.ApexTime(speed, drag, G) * .97f, fired.owner,
-                this, tail);
+                this, tail, 1f);
             shell = null;
 
             if (SoundField.Instance != null) SoundField.Instance.Play(SoundId.MortarThump, mouth, 1.2f);

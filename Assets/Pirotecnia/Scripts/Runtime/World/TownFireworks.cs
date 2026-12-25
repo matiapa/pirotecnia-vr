@@ -24,13 +24,15 @@ namespace Pirotecnia
             public EffectDef def;
             public Vector3 pos;
             public float at;
-            public int seed;
+            public int seed, whistle;
+            /// <summary>Con qué velocidad salió, para acompañarlo con el silbido.</summary>
+            public float speed;
         }
 
         readonly Shot[] shots = new Shot[Pending];
         NochebuenaClock clock;
         float since = -1f, next = 4f;
-        int volley, seeds;
+        int volley, seeds, risers;
         float haze;
 
         void Start()
@@ -84,8 +86,15 @@ namespace Pirotecnia
             float now = Time.time;
             for (int i = 0; i < Pending; i++)
             {
-                if (!shots[i].active || now < shots[i].at) continue;
+                if (!shots[i].active) continue;
+                if (now < shots[i].at)
+                {
+                    if (shots[i].whistle > 0 && SoundField.Instance != null)
+                        SoundField.Instance.Move(shots[i].whistle, Rising(shots[i], RiseSeconds - (shots[i].at - now)));
+                    continue;
+                }
                 shots[i].active = false;
+                if (shots[i].whistle > 0 && SoundField.Instance != null) SoundField.Instance.Stop(shots[i].whistle, .05f);
                 Burst(shots[i].def, shots[i].pos, shots[i].seed);
             }
         }
@@ -123,10 +132,28 @@ namespace Pirotecnia
                 Burst(def, pos, seed);
                 return;
             }
-            const float From = 6f;
             float speed = (pos.y - From) / RiseSeconds + 9.81f * RiseSeconds * .5f;
             sky.Tail(def.rising, new Vector3(pos.x, From, pos.z), Vector3.up * speed, 0f, RiseSeconds, seed, FireOwner.Town);
-            shots[free] = new Shot { active = true, def = def, pos = pos, at = Time.time + RiseSeconds, seed = seed };
+            shots[free] = new Shot
+                { active = true, def = def, pos = pos, at = Time.time + RiseSeconds, seed = seed, speed = speed };
+            // Uno de cada cuatro se oye subir, lejano, y nunca más de dos a la vez.
+            if (++risers % 4 != 0 || SoundField.Instance == null || Whistles() >= 2) return;
+            shots[free].whistle = SoundField.Instance.PlayMoving(SoundId.ShellWhistle, Rising(shots[free], 0f), risers / 4, .6f, 3f);
+        }
+
+        const float From = 6f;
+
+        static Vector3 Rising(in Shot s, float t) =>
+            new Vector3(s.pos.x, From + s.speed * t - 9.81f * .5f * t * t, s.pos.z);
+
+        /// <summary>Silbidos del pueblo sonando.</summary>
+        public int Whistles()
+        {
+            int n = 0;
+            if (SoundField.Instance == null) return n;
+            for (int i = 0; i < Pending; i++)
+                if (shots[i].active && SoundField.Instance.Playing(shots[i].whistle)) n++;
+            return n;
         }
 
         static void Burst(EffectDef def, Vector3 pos, int seed)

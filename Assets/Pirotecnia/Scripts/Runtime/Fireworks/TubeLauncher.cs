@@ -91,7 +91,10 @@ namespace Pirotecnia
             // La espoleta es por tiempo: volcada, estalla igual de tarde pero cerca del piso.
             float seconds = effect.IsCarrier ? effect.life : Ballistics.ApexTime(speed, drag, G) * .95f;
             var velocity = dir * speed;
-            Projectile.Launch(effect, from, velocity, seconds, owner, this, tail);
+            // Silbidos: la candela uno de cada tres y bajito; la torta, el primero y los que entren hasta cuatro a la vez.
+            float whistle = handheld ? (Shots % 3 == 0 ? .5f : 0f)
+                : Shots == 0 || Projectile.Whistling(owner) < 4 ? 1f : 0f;
+            Projectile.Launch(effect, from, velocity, seconds, owner, this, tail, whistle);
             // La nube de la torta: arriba de quien la mira, para no taparle la vista.
             if (!handheld && Shots % 10 == 0 && SkyFx.Instance != null)
                 SkyFx.Instance.Puff(Mouth + Vector3.up * 4f, 4.5f, .4f, 14f, owner);

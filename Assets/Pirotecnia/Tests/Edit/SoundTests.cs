@@ -72,6 +72,33 @@ namespace Pirotecnia.Tests
             }
         }
 
+        static float Pitch(float[] s, float from, float seconds)
+        {
+            int crossings = 0;
+            for (int i = (int)(from * 44100) + 1; i < (from + seconds) * 44100; i++)
+                if (s[i - 1] < 0f && s[i] >= 0f) crossings++;
+            return crossings / seconds;
+        }
+
+        [Test]
+        public void ElSilbidoEntraEnseguidaBajaDeAlturaYTieneCuatroAlturas()
+        {
+            var clips = bank.Clips(SoundId.ShellWhistle);
+            Assert.AreEqual(4, clips.Length);
+            var starts = new System.Collections.Generic.List<float>();
+            foreach (var clip in clips)
+            {
+                var s = Read(clip);
+                Assert.Greater(clip.length, 4f, "más corto que la subida");
+                Assert.Greater(s.Take(4410).Max(Math.Abs), .4f, clip.name + " tarda en entrar");
+                float early = Pitch(s, .1f, .3f), late = Pitch(s, 2.5f, .3f);
+                Assert.Greater(early, late * 1.25f, clip.name + " no baja");
+                starts.Add(early);
+            }
+            starts.Sort();
+            for (int i = 1; i < starts.Count; i++) Assert.Greater(starts[i], starts[i - 1] * 1.12f, "alturas parecidas");
+        }
+
         [Test]
         public void LosEstallidosTienenVariantes()
         {

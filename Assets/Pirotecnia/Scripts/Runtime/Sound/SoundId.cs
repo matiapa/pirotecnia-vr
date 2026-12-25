@@ -4,6 +4,6 @@ namespace Pirotecnia
     {
         MortarThump, ShellBoom, SmallBoom, Salute, Crackle, Whistle, TubePop, FuseHiss, SparklerFizz, FlareBurn, FountainRoar,
         Firecracker, FirecrackerString, LighterClick, Crickets,
-        TownRumble, EarRing, MusicMuffled
+        TownRumble, EarRing, MusicMuffled, ShellWhistle
     }
 }

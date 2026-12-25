@@ -88,6 +88,7 @@ namespace Pirotecnia.EditorTools
             switch (id)
             {
                 case SoundId.ShellBoom:
+                case SoundId.ShellWhistle:
                 case SoundId.Firecracker: return 4;
                 case SoundId.MortarThump:
                 case SoundId.SmallBoom:
@@ -104,7 +105,7 @@ namespace Pirotecnia.EditorTools
         static float[] Render(SoundId id, int variant)
         {
             // La semilla salta los números de los sonidos que se sacaron: así los demás suenan igual que antes.
-            int seed = id < SoundId.TownRumble ? (int)id : (int)id + 5;
+            int seed = id == SoundId.ShellWhistle ? 100 : id < SoundId.TownRumble ? (int)id : (int)id + 5;
             var r = new System.Random(1000 * seed + variant + 17);
             switch (id)
             {
@@ -126,6 +127,7 @@ namespace Pirotecnia.EditorTools
                 case SoundId.TownRumble: return TownRumble(r);
                 case SoundId.EarRing: return EarRing();
                 case SoundId.MusicMuffled: return MusicMuffled(r);
+                case SoundId.ShellWhistle: return ShellWhistle(r, variant);
                 default: throw new ArgumentOutOfRangeException(nameof(id));
             }
         }
@@ -478,6 +480,27 @@ namespace Pirotecnia.EditorTools
                 x[i] = env * (Mathf.Sin(phase) + .22f * Mathf.Sin(2f * phase) + .07f * Mathf.Sin(3f * phase) + breath.Next(White(r)) * 1.4f);
             }
             return Finish(x, .85f);
+        }
+
+        /// <summary>El "fiuuuu" de lo que sube: un tono puro con algo de aire, que baja a medida que se frena.</summary>
+        static float[] ShellWhistle(System.Random r, int variant)
+        {
+            const float Length = 4.6f;
+            float[] tops = { 3700f, 3000f, 2450f, 1950f };
+            var x = Buffer(Length);
+            var breath = new Biquad();
+            float from = tops[variant] * Range(r, .98f, 1.02f), phase = 0f, vib = 0f, rate = Range(r, 9f, 13f);
+            for (int i = 0; i < x.Length; i++)
+            {
+                float t = (float)i / Rate;
+                vib += Tau * rate / Rate;
+                float hz = from * (.45f + .55f * Mathf.Exp(-t / 2.2f)) * (1f + .006f * Mathf.Sin(vib));
+                phase += Tau * hz / Rate;
+                if ((i & 63) == 0) breath.Set(Kind.Band, hz, 6f);
+                float env = Mathf.Min(t / .035f, 1f) * (1f - .55f * t / Length);
+                x[i] = env * (Mathf.Sin(phase) + .06f * Mathf.Sin(2f * phase) + breath.Next(White(r)) * .7f);
+            }
+            return Finish(x, .8f);
         }
 
         // ---------------------------------------------------------------- fuego continuo
