@@ -26,6 +26,13 @@ namespace Pirotecnia.Tests
         static int Count<T>() where T : Object => Object.FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
 
         [Test]
+        public void NadieManejaLosCartelesDelTemplateQueEstanApagados()
+        {
+            foreach (var behaviour in Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None))
+                if (behaviour.GetType().Name == "CalloutGazeController") Assert.IsFalse(behaviour.enabled, behaviour.name);
+        }
+
+        [Test]
         public void TieneLoQueTieneQueTener()
         {
             Assert.AreEqual(1, Count<Unity.XR.CoreUtils.XROrigin>());

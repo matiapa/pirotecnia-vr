@@ -97,6 +97,14 @@ namespace Pirotecnia.EditorTools
                 PrefabUtility.RecordPrefabInstancePropertyModifications(t.gameObject);
             }
 
+            // El que muestra y esconde esos carteles según la mirada registra un error por cada uno si están apagados.
+            foreach (var behaviour in rig.GetComponentsInChildren<MonoBehaviour>(true))
+            {
+                if (behaviour == null || behaviour.GetType().Name != "CalloutGazeController") continue;
+                behaviour.enabled = false;
+                PrefabUtility.RecordPrefabInstancePropertyModifications(behaviour);
+            }
+
             var camera = rig.GetComponentInChildren<Camera>(true);
             camera.clearFlags = CameraClearFlags.Skybox;
             camera.nearClipPlane = .03f;

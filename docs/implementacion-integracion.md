@@ -1,10 +1,10 @@
 # Implementación: integración, rendimiento y APK (Tarea 8)
 
 ## Avances
-- [ ] Tests en rojo (PerfGovernor, IntegrationTests)
-- [ ] QualityBoot + PerfGuard + URP Quest
-- [ ] Cero basura
-- [ ] Probar sin visor
+- [x] Tests en rojo (PerfGovernor, IntegrationTests)
+- [x] QualityBoot + PerfGuard + URP Quest
+- [x] Cero basura
+- [x] Probar sin visor
 - [ ] ApkBuilder + APK verificado
 - [ ] README
 
@@ -32,3 +32,20 @@
   a las mechas bajas (quedaba a 3,4 cm con radio de calor 2,5). Queda para probar en el visor.
 - "La mesa se repone" se mira cuando todo se apagó: la torta más larga (55 s + 5 de mecha) todavía tira a los 60 s y
   su lugar está bien ocupado.
+
+## Probar sin visor
+- Sample "XR Interaction Simulator" importado con `UnityEditor.PackageManager.UI.Sample` en `Assets/Samples/` (única
+  excepción autorizada). Compila con los paquetes instalados. Se le puso `defineConstraints: [UNITY_EDITOR]` a su asmdef
+  para que no entre al APK.
+- `Editor/SimulatorMenu.cs`: menú tildable, apagado por defecto, nunca en modo consola.
+- `Tests/Play/SimulatorTests.cs` instancia el prefab en la escena y manda teclas: T gatillo, G agarre, Shift+M menú.
+  El apuntado con mouse y el recorrido completo a mano no se probaron (no hay ventana en consola).
+- El test encontró un error real: `CalloutGazeController` del rig del template registraba un error por cada cartel
+  apagado al mover la cabeza (también pasaría en el visor). `SceneBuilder` ahora lo deshabilita (test en `SceneTests`).
+
+## Ajustes del proyecto para Quest (`ApkBuilder.SetUp`)
+- `QualitySettings`: sólo el `customRenderPipeline` del nivel "Low" (el de Android) pasa a `Data/QuestURP.asset`.
+- `ProjectSettings`: identificador `com.pirotecnia.lamarque`; versión mínima 34 -> 32 (el 34 del template deja afuera
+  Quest 2 con sistema anterior a Android 14; no hay nada que requiera 34).
+- `OpenXRPackageSettings` (Android): se apaga "Android XR Support" (su manifiesto es para otros visores, y ya está
+  prendido "Meta Quest Support"), se prende "Foveated Rendering" y la API de foveado pasa a SRP (la que usa URP).
